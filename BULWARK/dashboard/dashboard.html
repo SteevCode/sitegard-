@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bulwark Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <div class="bg"></div>
+  <div class="overlay">
+    <header>
+      <h1>Bulwark Dashboard</h1>
+      <div class="settings-btn" onclick="chrome.tabs.create({url:'settings1.html'})">
+        <i class="fas fa-cog fa-lg"></i>
+      </div>
+    </header>
+    <div class="grid">
+      <!-- 1. Protection -->
+      <div class="card">
+        <div class="card-header">
+          <h2><a href="#"><i class="fas fa-shield-virus"></i> Protection</a></h2>
+        </div>
+        <div class="switch-row">
+          <span style="font-weight:600">Master Protection</span>
+          <label class="switch"><input type="checkbox" id="masterSwitch" checked><span class="slider"></span></label>
+        </div>
+        <div class="stat">
+          <div>Ads Blocked</div>
+          <div class="stat-num" id="adsBlocked">0</div>
+        </div>
+        <div class="stat">
+          <div>Trackers Blocked</div>
+          <div class="stat-num" id="trackersBlocked">0</div>
+        </div>
+        <div class="stat">
+          <div>Phishing Blocked</div>
+          <div class="stat-num" id="phishing">0</div>
+        </div>
+      </div>
+      <!-- 2. Time Limits -->
+      <div class="card">
+        <div class="card-header">
+          <h2><a href="#"><i class="fas fa-clock"></i> Time Limits</a></h2>
+        </div>
+        <div class="time-big" id="timeUsed">
+          <span class="no-limit">Loading...</span>
+        </div>
+        <div id="siteTimeInfo" style="margin: 10px 0; font-size: 0.9rem; color: var(--muted);"></div>
+        <button class="btn" onclick="chrome.tabs.create({url:'settings1.html#time'})">Manage Restrictions</button>
+      </div>
+      <!-- 3. Privacy Score -->
+      <div class="card">
+        <div class="card-header">
+          <h2><a href="#"><i class="fas fa-user-secret"></i> Privacy Score</a></h2>
+        </div>
+        <div class="list" id="privacyScoresList">
+          <!-- Dynamic privacy scores will be inserted here -->
+        </div>
+        <div style="margin-top:16px;color:var(--muted)">Analyzed today: <strong style="color:white" id="dailyAnalyzed">0</strong></div>
+        <button class="btn" onclick="chrome.tabs.create({url:'analyzerpopup.html'})" style="margin-top: 12px; background: var(--purple);">
+          <i class="fas fa-search"></i> Scan Current Site
+        </button>
+      </div>
+      <!-- 4. Recent Activity -->
+      <div class="card">
+        <div class="card-header">
+          <h2><a href="#"><i class="fas fa-history"></i> Recent Activity</a></h2>
+        </div>
+        <div class="log" id="activityLog">
+          <!-- Dynamic activity log will be inserted here -->
+        </div>
+      </div>
+      <!-- 5. Site Blocker – SIMPLIFIED LIST ONLY -->
+      <div class="card">
+        <div class="card-header">
+          <h2><a href="#"><i class="fas fa-ban"></i> Site Blocker</a></h2>
+        </div>
+        <div class="blocked-list" id="blockedSitesList">
+          <!-- Blocked sites will appear here -->
+        </div>
+        <div class="blocked-count">
+          Total blocked: <strong id="blockedCount">0</strong> sites
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="dashboard.js"></script>
+</body>
+</html>

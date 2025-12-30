@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Analyzer - Bulwark</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="analyzer-popup.css">
+</head>
+<body>
+    <div class="bg"></div>
+    <div class="overlay">
+        <header>
+            <h1>🛡️ Privacy Analyzer</h1>
+            <div class="subtitle">Deep privacy policy analysis</div>
+        </header>
+        
+        <div class="current-site">
+            <div class="site-url" id="currentSiteUrl">Loading current site...</div>
+            <div class="site-status" id="currentSiteStatus">
+                <span class="status-active">Ready to analyze</span>
+            </div>
+        </div>
+        
+        <div class="main-content" id="mainContent">
+            <div class="loading" id="loadingState">
+                <div class="loading-spinner">
+                    <i class="fas fa-spinner"></i>
+                </div>
+                <div>Analyzing privacy policy...</div>
+            </div>
+            
+            <div class="error-state" id="errorState" style="display: none;">
+                <div class="error-icon">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div id="errorMessage">Unable to analyze this site</div>
+                <button class="btn btn-primary" style="margin-top: 15px;" onclick="retryAnalysis()">
+                    <i class="fas fa-redo"></i> Try Again
+                </button>
+            </div>
+            
+            <div id="analysisResults" style="display: none;">
+                <!-- Critical Alerts -->
+                <div class="critical-alert" id="criticalAlert" style="display: none;">
+                    <div class="alert-header">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <span>CRITICAL PRIVACY RISK</span>
+                    </div>
+                    <div class="alert-content" id="criticalAlertText">
+                        This site collects sensitive personal data including biometric information and social security numbers.
+                    </div>
+                </div>
+                
+                <!-- Overall Score -->
+                <div class="card">
+                    <div class="overall-score">
+                        <div class="score-value" id="overallScore">--%</div>
+                        <div class="score-label">Overall Privacy Score</div>
+                    </div>
+                    
+                    <div class="charts-container">
+                        <div class="chart-wrapper">
+                            <div class="chart-title">Risk Level</div>
+                            <div class="chart">
+                                <canvas id="riskChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-wrapper">
+                            <div class="chart-title">Data Practices</div>
+                            <div class="chart">
+                                <canvas id="practicesChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="risk-breakdown">
+                        <div class="risk-item">
+                            <span class="risk-name">Data Collection</span>
+                            <span class="risk-value" id="collectionScore">--%</span>
+                        </div>
+                        <div class="risk-item">
+                            <span class="risk-name">Data Usage</span>
+                            <span class="risk-value" id="usageScore">--%</span>
+                        </div>
+                        <div class="risk-item">
+                            <span class="risk-name">Data Sharing</span>
+                            <span class="risk-value" id="sharingScore">--%</span>
+                        </div>
+                        <div class="risk-item">
+                            <span class="risk-name">User Rights</span>
+                            <span class="risk-value" id="rightsScore">--%</span>
+                        </div>
+                        <div class="risk-item">
+                            <span class="risk-name">Security</span>
+                            <span class="risk-value" id="securityScore">--%</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Evidence & Findings -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-search"></i> Key Findings</h3>
+                    </div>
+                    <div class="evidence-section">
+                        <div class="evidence-title">What we found in their policy:</div>
+                        <div id="evidenceList">
+                            <!-- Evidence items will be inserted here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="actions">
+            <button class="btn btn-secondary" onclick="openDashboard()">
+                <i class="fas fa-tachometer-alt"></i> Dashboard
+            </button>
+            <button class="btn btn-primary" onclick="openSettings()">
+                <i class="fas fa-cog"></i> Settings
+            </button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="analyzer-popup.js"></script>
+</body>
+</html>
