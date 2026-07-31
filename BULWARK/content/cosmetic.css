@@ -1,13 +1,17 @@
-/* cosmetic.css */
-[class*="ad-"], [class*="ads-"], [class*="Ad"], [class*="banner"],
-[id*="ad-"], [id*="Ad"], [id*="banner"],
-[data-ad], [data-ads], .advertisement, .adsbox, .ad-block,
-.google_ad, .doubleclick, .ad-container, .ad-slot,
+/* cosmetic.css - Safer Ad Hiding */
+/* Target specific ad-related classes/ids with hyphens to avoid false positives */
+[class*="ad-box"], [class*="ad-wrapper"], [class*="ad-container"],
+[class*="ads-box"], [class*="ads-wrapper"], [class*="ads-container"],
+[id^="ad-"], [id^="ads-"],
+[class="ad"], [class="ads"], [id="ad"], [id="ads"],
+[data-ad], [data-ads], 
+.advertisement, .adsbox, .ad-block,
+.google_ad, .doubleclick, .ad-slot,
 #google_ads_iframe, [id^="div-gpt-ad"], [id*="google_ads"],
 iframe[src*="doubleclick.net"], iframe[src*="googlesyndication.com"],
 ins.adsbygoogle, [data-ad-slot], .ad-banner,
 .reklama, .pub_300x250, .adsbygoogle-noablate,
-.ad-placement, .ad-wrapper, .ad-unit {
+.ad-placement, .ad-unit {
   display: none !important;
   visibility: hidden !important;
   height: 0 !important;

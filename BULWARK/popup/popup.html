@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,6 +13,7 @@
   <!-- Split CSS -->
   <link rel="stylesheet" href="popup.css">
 </head>
+
 <body>
 
   <h1>Bulwark</h1>
@@ -19,61 +21,74 @@
   <!-- KILL SWITCH -->
   <button id="killSwitch" class="on">ON</button>
 
-  <!-- TIME LIMIT -->
-  <div class="time">
-    <div id="timeNum" class="no">Loading...</div>
-    <div id="timeDetails"></div>
+
+
+  <!-- DASHBOARD-STYLE STATS -->
+  <div class="stats-grid">
+    <!-- 1. Protection Stats -->
+    <div class="stat-card">
+      <div class="icon-box blue"><i class="fas fa-shield-alt"></i></div>
+      <div class="stat-info">
+        <span class="stat-value" id="totalBlocked">0</span>
+        <span class="stat-label">Threats Blocked</span>
+      </div>
+    </div>
+
+    <!-- 2. Site Blocker Stats -->
+    <div class="stat-card">
+      <div class="icon-box red"><i class="fas fa-ban"></i></div>
+      <div class="stat-info">
+        <span class="stat-value" id="blockedCount">0</span>
+        <span class="stat-label">Sites Blocked</span>
+      </div>
+    </div>
+
+    <!-- 3. Sites Scanned Stats -->
+    <div class="stat-card">
+      <div class="icon-box purple"><i class="fas fa-eye"></i></div>
+      <div class="stat-info">
+        <span class="stat-value" id="scannedCount">0</span>
+        <span class="stat-label">Scanned Today</span>
+      </div>
+    </div>
   </div>
 
-  <!-- ACTIVE FEATURES -->
-  <div class="list">
-  <div class="item">
-    <span> Ad Blocker</span>
-    <label class="toggle">
-      <input type="checkbox" checked>
-      <span class="slider"></span>
-    </label>
+  <!-- TOGGLES (Compact) -->
+  <div class="toggles-compact">
+    <div class="toggle-row">
+      <span>Ad Blocker</span>
+      <label class="toggle mini">
+        <input type="checkbox" id="toggleAds" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
+    <div class="toggle-row">
+      <span>Site Blocker</span>
+      <label class="toggle mini">
+        <input type="checkbox" id="toggleSites" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
   </div>
-  <div class="item">
-    <span> Phishing Protection</span>
-    <label class="toggle">
-      <input type="checkbox" checked>
-      <span class="slider"></span>
-    </label>
-  </div>
-  <div class="item">
-    <span> Time Restriction</span>
-    <label class="toggle">
-      <input type="checkbox" id="timeToggle">
-      <span class="slider"></span>
-    </label>
-  </div>
-  <div class="item">
-    <span> Privacy Guard</span>
-    <label class="toggle">
-      <input type="checkbox" checked>
-      <span class="slider"></span>
-    </label>
-  </div>
-  <div class="item">
-    <span> Site Blocker</span>
-    <label class="toggle">
-      <input type="checkbox" checked>
-      <span class="slider"></span>
-    </label>
-  </div>
-</div>
 
   <!-- BOTTOM BUTTONS -->
   <div class="bottom">
     <div class="btn dash" id="openDashboard">Dashboard</div>
     <div class="btn set" id="openSettings">Settings</div>
-    <div class="btn analyzer" id="openAnalyzer">
-      <i class="fas fa-shield-alt"></i> Privacy Scan
-    </div>
   </div>
+
+  <!-- PHISHING DEBUG PANEL -->
+  <div id="debugPanel"
+    style="display:none; margin: 10px; background: rgba(0,0,0,0.2); padding: 10px; border-radius: 8px; font-size: 0.8em; color: #a0aec0;">
+    <div style="font-weight:bold; margin-bottom: 5px; color: #fff;">Phishing Analysis Debug</div>
+    <div>URL: <span id="debugUrl" style="word-break: break-all;">--</span></div>
+    <div>Risk Score: <span id="debugScore">--</span></div>
+    <div>Adjustments: <span id="debugMods">--</span></div>
+  </div>
+  <br>
 
   <!-- Split JS (no type="module" needed in MV3 popup) -->
   <script src="popup.js"></script>
 </body>
+
 </html>

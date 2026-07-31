@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,6 +9,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <link rel="stylesheet" href="settings.css">
 </head>
+
 <body>
   <div class="container">
     <header>
@@ -16,18 +18,16 @@
     </header>
     <div class="tabs">
       <button class="tab-btn active" data-tab="core">Core Protection</button>
-      <button class="tab-btn" data-tab="time">Time Restrictions</button>
       <button class="tab-btn" data-tab="privacy">Privacy Analysis</button>
       <button class="tab-btn" data-tab="block">Site Blocker</button>
       <button class="tab-btn" data-tab="clear">Data Clear</button>
-      <button class="tab-btn" data-tab="import">Import/Export</button>
     </div>
 
     <!-- CORE PROTECTION -->
     <div id="core" class="content active">
       <div class="section">
         <h3>
-          Core Protection 
+          Core Protection
           <label class="switch feature-toggle">
             <input type="checkbox" id="coreProtectionToggle" checked>
             <span class="slider"></span>
@@ -38,102 +38,54 @@
           <!-- Phishing Blocked -->
           <div class="stat-card" style="border-left-color:#3b82f6">
             <h4>Phishing Sites Blocked</h4>
-            <span id="phishingBlocked">47</span>
+            <span id="phishingBlocked">0</span>
           </div>
 
           <!-- Permanently Blocked Sites -->
           <div class="stat-card" style="border-left-color:#ef4444">
             <h4>Permanently Blocked Sites</h4>
-            <span id="blockedSitesCount">12</span>
-          </div>
-
-          <!-- Sites with Time Limits -->
-          <div class="stat-card" style="border-left-color:#fb923c">
-            <h4>Sites with Time Limits</h4>
-            <span id="timeLimitedSites">8</span>
+            <span id="blockedSitesCount">0</span>
           </div>
 
           <!-- Privacy Scans Performed -->
           <div class="stat-card" style="border-left-color:#a78bfa">
             <h4>Privacy Scans Performed</h4>
-            <span id="privacyScansCount">124</span>
-          </div>
-
-          <!-- Ads Blocked (NEW) -->
-          <div class="stat-card" style="border-left-color:#10b981">
-            <h4>Ads Blocked</h4>
-            <span id="adsBlockedCount" style="font-size:2.4rem; color:#10b981">0</span>
+            <span id="privacyScansCount">0</span>
           </div>
         </div>
       </div>
-    </div>
-
-    <!-- TIME RESTRICTIONS -->
-    <div id="time" class="content">
-      <div class="section">
-        <h3>Time Restrictions <label class="switch feature-toggle"><input type="checkbox" id="timeMasterToggle" checked><span class="slider"></span></label></h3>
-        
-        <div class="input-group">
-          <label>Global Daily Limit (minutes)</label>
-          <input type="number" id="globalTimeLimit" placeholder="120" min="1" max="1440">
-          <small style="color: var(--muted); display: block; margin-top: 5px;">Set to 0 or empty to disable global limit</small>
-        </div>
-        
-        <div class="input-group">
-          <label>Warning Message</label>
-          <input type="text" id="warningMessage" value="Your daily browsing time is over! Take a break." maxlength="200">
-          <small style="color: var(--muted); display: block; margin-top: 5px;">Message shown when time limit is reached</small>
-        </div>
-
-        <h3 style="margin-top:40px">Per-Site Limits</h3>
-        
-        <div class="input-group">
-          <label>Add site (e.g., facebook.com)</label>
-          <input type="text" id="siteUrl" placeholder="facebook.com">
-          <small style="color: var(--muted); display: block; margin-top: 5px;">Enter domain only, without http://</small>
-        </div>
-        
-        <div class="input-group">
-          <label>Minutes per day</label>
-          <input type="number" id="siteMins" placeholder="30" min="1" max="1440">
-        </div>
-        
-        <button class="btn" id="addSiteLimit">Add Site Limit</button>
-        
-        <div id="siteLimitError" style="color: #ef4444; margin: 10px 0; display: none;"></div>
-        
-        <div class="restrictions-list" id="siteLimitsList" style="margin-top:30px">
-          <!-- Dynamic content will be inserted here -->
-        </div>
-        
-        <button class="btn" style="margin-top:20px" id="saveTimeSettings">Save All Time Settings</button>
-        <div id="saveStatus" style="margin-top: 10px;"></div>
-      </div>
-      
-
     </div>
 
     <!-- PRIVACY ANALYSIS -->
     <div id="privacy" class="content">
       <div class="section">
-        <h3>Privacy Analysis <label class="switch feature-toggle"><input type="checkbox" id="privacyMasterToggle" checked><span class="slider"></span></label></h3>
-        
-        <p style="margin:20px 0;color:var(--muted)">Bulwark automatically scans privacy policies and reports data collection practices.</p>
-        
+        <h3>Privacy Analysis <label class="switch feature-toggle"><input type="checkbox" id="privacyMasterToggle"
+              checked><span class="slider"></span></label></h3>
+
+        <p style="margin:20px 0;color:var(--muted)">Bulwark automatically scans privacy policies and reports data
+          collection practices.</p>
+
         <h3>Privacy Analysis Results</h3>
-        <div class="score" id="overallPrivacyScore">Overall Privacy Score: Loading...</div>
-        
+        <div class="score" id="overallPrivacyScore" style="color:var(--muted); font-size:1.2rem; margin-bottom: 20px;">
+          Select a site below</div>
+
         <div id="privacyGraphs">
-          <div class="graph-bar"><div class="fill" id="dataCollectionBar" style="width:0%;background:#ef4444"></div></div><span id="dataCollectionText">Data Collection: Loading...</span>
-          <div class="graph-bar"><div class="fill" id="dataUsageBar" style="width:0%;background:#f59e0b"></div></div><span id="dataUsageText">Data Usage: Loading...</span>
-          <div class="graph-bar"><div class="fill" id="dataSharingBar" style="width:0%;background:#10b981"></div></div><span id="dataSharingText">Data Sharing: Loading...</span>
+          <div class="graph-bar">
+            <div class="fill" id="dataCollectionBar" style="width:0%;background:#ef4444"></div>
+          </div><span id="dataCollectionText">Data Collection: Loading...</span>
+          <div class="graph-bar">
+            <div class="fill" id="dataUsageBar" style="width:0%;background:#f59e0b"></div>
+          </div><span id="dataUsageText">Data Usage: Loading...</span>
+          <div class="graph-bar">
+            <div class="fill" id="dataSharingBar" style="width:0%;background:#10b981"></div>
+          </div><span id="dataSharingText">Data Sharing: Loading...</span>
         </div>
-        
+
         <h3 style="margin-top:40px">Recently Analyzed Sites</h3>
         <div class="site-list" id="analyzedSitesList">
           <!-- Dynamic content will be inserted here -->
         </div>
-        
+
         <div style="margin-top:20px;color:var(--muted)">
           Sites analyzed today: <strong id="dailyAnalyzedCount">0</strong>
         </div>
@@ -142,53 +94,60 @@
 
     <!-- SITE BLOCKER -->
     <div id="block" class="content">
-  <div class="section">
-    <h3>
-      Site Blocker 
-      <label class="switch feature-toggle">
-        <input type="checkbox" id="siteBlockerToggle" checked>
-        <span class="slider"></span>
-      </label>
-    </h3>
-    
-    <div class="input-group">
-      <label>Block a website</label>
-      <input type="text" id="blockSite" placeholder="example.com">
-      <small style="color: var(--muted); display: block; margin-top: 5px;">
-        Enter domain only (e.g., "facebook.com" or "youtube.com")
-      </small>
+      <div class="section">
+        <h3>
+          Site Blocker
+          <label class="switch feature-toggle">
+            <input type="checkbox" id="siteBlockerToggle" checked>
+            <span class="slider"></span>
+          </label>
+        </h3>
+
+        <div class="input-group">
+          <label>Block a website</label>
+          <input type="text" id="blockSite" placeholder="example.com">
+          <small style="color: var(--muted); display: block; margin-top: 5px;">
+            Enter domain only (e.g., "facebook.com" or "youtube.com")
+          </small>
+        </div>
+
+        <button class="btn" id="addBlocked">
+          <i class="fas fa-ban"></i> Block Site
+        </button>
+
+        <div id="blockSiteError" style="color: #ef4444; margin: 10px 0; display: none;"></div>
+
+        <div class="blocked-list" id="blockedSitesList" style="margin-top:30px">
+          <!-- Dynamic content will be inserted here -->
+        </div>
+      </div>
     </div>
-    
-    <button class="btn" id="addBlocked">
-      <i class="fas fa-ban"></i> Block Site
-    </button>
-    
-    <div id="blockSiteError" style="color: #ef4444; margin: 10px 0; display: none;"></div>
-    
-    <div class="blocked-list" id="blockedSitesList" style="margin-top:30px">
-      <!-- Dynamic content will be inserted here -->
-    </div>
-  </div>
-</div>
 
     <!-- DATA CLEAR -->
     <div id="clear" class="content">
       <div class="section">
         <h3>Data Management</h3>
-        <button class="btn">Reset All Data (Irreversible)</button>
-        <button class="btn">Clear Activity Logs Only</button>
-      </div>
-    </div>
+        <p style="color:var(--muted); margin-bottom:20px">Manage your stored data and settings.</p>
 
-    <!-- IMPORT/EXPORT -->
-    <div id="import" class="content">
-      <div class="section">
-        <h3>Import</h3>
-        <button class="btn">Import Settings</button>
+        <button class="btn" id="btnResetAllData" style="background-color: #ef4444; margin-bottom: 10px; color: white;">
+          <i class="fas fa-exclamation-triangle"></i> Reset All Data (Irreversible)
+        </button>
+        <p style="font-size: 0.9em; color: var(--muted); margin-bottom: 20px;">
+          Deletes all blocked sites, time limits, and settings. Extension will return to factory default.
+        </p>
+
+        <button class="btn" id="btnClearActivity" style="background-color: #f97316; color: white;">
+          <i class="fas fa-trash-alt"></i> Clear Activity Logs Only
+        </button>
+        <p style="font-size: 0.9em; color: var(--muted);">
+          Resets protection statistics and privacy scan history. Your settings (blocked sites, time limits) will be
+          kept.
+        </p>
       </div>
     </div>
   </div>
 
   <script src="settings.js"></script>
 </body>
+
 </html>

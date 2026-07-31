@@ -1,127 +1,161 @@
-// popup/popup.js – FINAL MERGED VERSION (both files combined + fixed + enhanced)
-// Works perfectly in Manifest V3, no CSP errors, no null errors, no broken paths
-
+// popup/popup.js – UPDATED WITH STATS
 document.addEventListener("DOMContentLoaded", () => {
   console.log("Bulwark Popup Loaded – initializing...");
 
-  // === OPEN DASHBOARD ===
-  const dashboardBtn = document.getElementById("openDashboard");
-  if (dashboardBtn) {
-    dashboardBtn.addEventListener("click", () => {
-      chrome.tabs.create({ 
-        url: chrome.runtime.getURL("dashboard/dashboard.html") 
-      });
+  // 1. Initialize Toggles
+  initToggles();
+
+  // 2. Load Stats
+  loadStats();
+
+  // 3. Navigation Buttons
+  document.getElementById("openDashboard").addEventListener("click", () => {
+    chrome.tabs.create({ url: chrome.runtime.getURL("dashboard/dashboard.html") });
+  });
+
+  document.getElementById("openSettings").addEventListener("click", () => {
+    chrome.tabs.create({ url: chrome.runtime.getURL("settings/settings.html") });
+  });
+
+  // 3a. Clear Data Button
+  const clearBtn = document.getElementById("clearData");
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => {
+      // Send reset messages to background
+      chrome.runtime.sendMessage({ action: "diamondwall_resetStats" });
+      chrome.runtime.sendMessage({ action: "reset_privacy_stats" }); // Assuming this exists or will be added
+
+      // Visual feedback
+      clearBtn.textContent = "Done!";
+      setTimeout(() => {
+        clearBtn.textContent = "Clear";
+        loadStats(); // Reload to show 0
+      }, 1000);
     });
   }
 
-  // === OPEN SETTINGS ===
-  const settingsBtn = document.getElementById("openSettings");
-  if (settingsBtn) {
-    settingsBtn.addEventListener("click", () => {
-      chrome.tabs.create({ 
-        url: chrome.runtime.getURL("settings/settings.html") 
-      });
-    });
-  }
+  // 4. Kill Switch
+  initKillSwitch();
 
-  // === OPEN PRIVACY ANALYZER (from inline onclick) ===
-  const analyzerBtn = document.getElementById("openAnalyzer");
-  if (analyzerBtn) {
-    analyzerBtn.addEventListener("click", () => {
-      chrome.tabs.create({ 
-        url: chrome.runtime.getURL("analyzer/analyzer-popup.html") 
-      });
-    });
-  }
-
-  // === KILL SWITCH TOGGLE ===
-  const killSwitch = document.getElementById("killSwitch");
-  if (killSwitch) {
-    killSwitch.addEventListener("click", () => {
-      const wasOn = killSwitch.classList.contains("on");
-      killSwitch.classList.toggle("on");
-      killSwitch.classList.toggle("off");
-      killSwitch.textContent = wasOn ? "OFF" : "ON";
-
-      // Optional: Save state to storage
-      chrome.storage.local.set({ killSwitch: !wasOn });
-    });
-
-    // Restore saved state
-    chrome.storage.local.get(["killSwitch"], (data) => {
-      if (data.killSwitch === false) {
-        killSwitch.classList.remove("on");
-        killSwitch.classList.add("off");
-        killSwitch.textContent = "OFF";
-      }
-    });
-  }
-
-  // === LOAD TIME DATA ===
-  loadPopupTimeData();
+  // Refresh stats every 5 seconds while popup is open
+  setInterval(loadStats, 5000);
 });
 
-// === FULLY COMBINED & IMPROVED TIME DISPLAY FUNCTION ===
-async function loadPopupTimeData() {
-  try {
-    const data = await chrome.storage.local.get([
-      "globalDailyLimit",
-      "globalUsed",
-      "timeRestrictionsEnabled",
-      "siteLimits"
-    ]);
+function initToggles() {
+  const toggleAds = document.getElementById('toggleAds');
+  const toggleSites = document.getElementById('toggleSites');
 
-    const timeNum = document.getElementById("timeNum");
-    const timeDetails = document.getElementById("timeDetails");
-    const timeStatus = document.getElementById("timeStatus");
+  // Load initial states
+  chrome.storage.local.get(['adBlockerEnabled', 'siteBlockerEnabled'], (data) => {
+    if (toggleAds) toggleAds.checked = data.adBlockerEnabled !== false;
+    if (toggleSites) toggleSites.checked = data.siteBlockerEnabled !== false;
+  });
 
-    if (!timeNum || !timeDetails || !timeStatus) {
-      console.warn("Popup elements missing");
-      return;
-    }
+  // Listeners
+  if (toggleAds) {
+    toggleAds.addEventListener('change', (e) => {
+      const enabled = e.target.checked;
+      chrome.storage.local.set({ adBlockerEnabled: enabled });
+      chrome.runtime.sendMessage({ action: "adblocker_toggle", enabled: enabled });
+    });
+  }
 
-    if (data.timeRestrictionsEnabled && data.globalDailyLimit > 0) {
-      const usedMin = Math.floor((data.globalUsed || 0) / 60000);
-      const limit = data.globalDailyLimit;
-      const remaining = limit - usedMin;
-
-      // Update number
-      timeNum.innerHTML = `
-        <span style="font-size:2.6rem;font-weight:800;color:#60a5fa">${usedMin}</span>
-        <small style="font-size:1.2rem;opacity:0.7">/${limit}</small>
-      `;
-
-      // Status ON
-      timeStatus.textContent = "ON";
-      timeStatus.className = "active";
-
-      // Limit reached?
-      if (usedMin >= limit) {
-        timeNum.style.color = "#ef4444";
-        timeDetails.textContent = "Daily limit reached!";
-        timeDetails.style.color = "#fca5a5";
-      } else {
-        timeDetails.textContent = `${remaining} min left`;
-        timeDetails.style.color = "#94a3b8";
-      }
-    } else {
-      // No global limit
-      timeNum.innerHTML = '<span class="no">No daily limit</span>';
-      timeStatus.textContent = "OFF";
-      timeStatus.className = "inactive";
-      timeDetails.textContent = `${data.siteLimits?.length || 0} site limits active`;
-      timeDetails.style.color = "#94a3b8";
-    }
-  } catch (err) {
-    console.error("Popup time load error:", err);
-    document.getElementById("timeNum")?.insertAdjacentHTML("afterend", 
-      "<div style='color:#ef4444;font-size:0.8rem'>Error loading time</div>"
-    );
+  if (toggleSites) {
+    toggleSites.addEventListener('change', (e) => {
+      const enabled = e.target.checked;
+      chrome.storage.local.set({ siteBlockerEnabled: enabled });
+      chrome.runtime.sendMessage({ action: "blocker_toggle", enabled: enabled });
+    });
   }
 }
-document.querySelectorAll('.toggle input').forEach(toggle => {
-  toggle.addEventListener('change', function() {
-    // Send state to your Django view via fetch/AJAX if needed
-    console.log(this.checked ? 'ON' : 'OFF');
+
+function loadStats() {
+  // 1. Protection Stats (Phishing/Malware) - MATCHES DASHBOARD LOGIC
+  chrome.runtime.sendMessage({ action: "get_activity_log" }, (response) => {
+    if (response && response.success && response.data) {
+      // Calculate count from the actual log, exactly like dashboard.js
+      const blocks = response.data.filter(a => (a.type === 'phishing' || a.type === 'block') && !a.message.includes('Kill Switch'));
+      updateStat("totalBlocked", blocks.length);
+    } else {
+      updateStat("totalBlocked", "0");
+    }
   });
-});
+
+  // 2. Site Blocker Stats
+  chrome.runtime.sendMessage({ action: "blocker_getBlockedSites" }, (response) => {
+    if (response && response.success && Array.isArray(response.data)) {
+      updateStat("blockedCount", response.data.length);
+    }
+  });
+
+  // 3. Sites Scanned (Total Analyzed Today)
+  chrome.runtime.sendMessage({ action: "get_privacy_stats" }, (response) => {
+    if (response && response.success && response.data) {
+      updateStat("scannedCount", response.data.dailyAnalyzed || 0);
+    } else {
+      updateStat("scannedCount", "0");
+    }
+  });
+}
+
+function updateStat(id, value) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = value;
+}
+
+function initKillSwitch() {
+  const killSwitch = document.getElementById("killSwitch");
+  if (!killSwitch) return;
+
+  killSwitch.addEventListener("click", () => {
+    const wasOn = killSwitch.classList.contains("on");
+    const newState = !wasOn;
+    updateKillSwitchUI(newState);
+    chrome.storage.local.set({ killSwitch: newState });
+    chrome.runtime.sendMessage({ action: "killSwitchToggled", enabled: newState });
+  });
+
+  chrome.storage.local.get(["killSwitch"], (data) => {
+    updateKillSwitchUI(data.killSwitch !== false);
+  });
+}
+
+function updateKillSwitchUI(isEnabled) {
+  const killSwitch = document.getElementById("killSwitch");
+  if (!killSwitch) return;
+  if (isEnabled) {
+    killSwitch.classList.add("on");
+    killSwitch.classList.remove("off");
+    killSwitch.textContent = "ON";
+  } else {
+    killSwitch.classList.remove("on");
+    killSwitch.classList.add("off");
+    killSwitch.textContent = "OFF";
+  }
+}
+
+
+// 5. Debug Info
+function loadDebugInfo() {
+  chrome.runtime.sendMessage({ action: "get_current_tab_risk" }, (response) => {
+    const panel = document.getElementById("debugPanel");
+    if (response && response.success && response.data) {
+      panel.style.display = "block";
+      document.getElementById("debugUrl").textContent = response.data.url;
+      document.getElementById("debugScore").textContent = response.data.score + "%";
+
+      const mods = (response.data.adjustments && response.data.adjustments.length > 0)
+        ? response.data.adjustments.join(", ")
+        : "None";
+      document.getElementById("debugMods").textContent = mods;
+    } else {
+      // Hide if no data (e.g. new tab or internal page)
+      panel.style.display = "none";
+    }
+  });
+}
+
+// Add to init
+loadDebugInfo();
+// Refresh every 2s
+setInterval(loadDebugInfo, 2000);

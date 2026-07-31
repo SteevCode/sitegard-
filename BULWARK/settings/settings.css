@@ -1,8 +1,8 @@
 :root {
   --bg: #0f172a;
-  --card: rgba(30,41,59,0.92);
+  --card: rgba(30, 41, 59, 0.92);
   --core: #3b82f6;
-  --time: #fb923c;
+
   --privacy: #a78bfa;
   --block: #ef4444;
   --advanced: #f59e0b;
@@ -37,9 +37,17 @@ body::before {
 }
 
 @keyframes flow {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
+  0% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+
+  100% {
+    background-position: 0% 50%;
+  }
 }
 
 .container {
@@ -48,14 +56,14 @@ body::before {
   background: var(--card);
   border-radius: 24px;
   overflow: hidden;
-  box-shadow: 0 20px 60px rgba(0,0,0,.7);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .7);
   backdrop-filter: blur(20px);
-  border: 1px solid rgba(255,255,255,.15);
+  border: 1px solid rgba(255, 255, 255, .15);
   position: relative;
 }
 
 header {
-  background: linear-gradient(135deg, rgba(30,60,140,.9), rgba(20,40,100,.9));
+  background: linear-gradient(135deg, rgba(30, 60, 140, .9), rgba(20, 40, 100, .9));
   padding: 60px 30px;
   text-align: center;
   position: relative;
@@ -66,13 +74,20 @@ header::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 50%, rgba(59,130,246,.5), transparent 60%);
+  background: radial-gradient(circle at 50% 50%, rgba(59, 130, 246, .5), transparent 60%);
   animation: pulse 8s infinite;
 }
 
 @keyframes pulse {
-  0%, 100% { opacity: 0.4; }
-  50% { opacity: 0.7; }
+
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+
+  50% {
+    opacity: 0.7;
+  }
 }
 
 h1 {
@@ -81,13 +96,18 @@ h1 {
   background: linear-gradient(135deg, #fff, #c0d6ff);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  text-shadow: 0 0 40px rgba(255,255,255,.5);
+  text-shadow: 0 0 40px rgba(255, 255, 255, .5);
   animation: glow 4s ease-in-out infinite alternate;
 }
 
 @keyframes glow {
-  from { text-shadow: 0 0 20px rgba(255,255,255,.4); }
-  to { text-shadow: 0 0 60px rgba(255,255,255,.8); }
+  from {
+    text-shadow: 0 0 20px rgba(255, 255, 255, .4);
+  }
+
+  to {
+    text-shadow: 0 0 60px rgba(255, 255, 255, .8);
+  }
 }
 
 p {
@@ -98,9 +118,9 @@ p {
 
 .tabs {
   display: flex;
-  background: rgba(255,255,255,.08);
+  background: rgba(255, 255, 255, .08);
   backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(255,255,255,.15);
+  border-bottom: 1px solid rgba(255, 255, 255, .15);
   flex-wrap: wrap;
 }
 
@@ -121,7 +141,7 @@ p {
 
 .tab-btn:hover {
   color: var(--text);
-  background: rgba(255,255,255,.15);
+  background: rgba(255, 255, 255, .15);
 }
 
 .tab-btn.active {
@@ -131,12 +151,25 @@ p {
   position: relative;
 }
 
-.tab-btn[data-tab="core"].active { border-bottom-color: var(--core); }
-.tab-btn[data-tab="time"].active { border-bottom-color: var(--time); }
-.tab-btn[data-tab="privacy"].active { border-bottom-color: var(--privacy); }
-.tab-btn[data-tab="block"].active { border-bottom-color: var(--block); }
-.tab-btn[data-tab="clear"].active { border-bottom-color: var(--advanced); }
-.tab-btn[data-tab="import"].active { border-bottom-color: var(--import); }
+.tab-btn[data-tab="core"].active {
+  border-bottom-color: var(--core);
+}
+
+.tab-btn[data-tab="privacy"].active {
+  border-bottom-color: var(--privacy);
+}
+
+.tab-btn[data-tab="block"].active {
+  border-bottom-color: var(--block);
+}
+
+.tab-btn[data-tab="clear"].active {
+  border-bottom-color: var(--advanced);
+}
+
+.tab-btn[data-tab="import"].active {
+  border-bottom-color: var(--import);
+}
 
 .content {
   padding: 40px;
@@ -149,10 +182,10 @@ p {
 
 .section {
   margin-bottom: 36px;
-  background: rgba(255,255,255,.06);
+  background: rgba(255, 255, 255, .06);
   padding: 32px;
   border-radius: 20px;
-  border: 1px solid rgba(255,255,255,.12);
+  border: 1px solid rgba(255, 255, 255, .12);
   transition: all .4s;
   position: relative;
   overflow: hidden;
@@ -169,7 +202,7 @@ p {
 
 .section:hover {
   transform: translateY(-6px);
-  box-shadow: 0 20px 50px rgba(0,0,0,.6);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .6);
 }
 
 .section h3 {
@@ -197,18 +230,45 @@ p {
   transition: all .4s;
 }
 
-#core .section::before { background: var(--core); }
-#core h3 { color: var(--core); }
-#time .section::before { background: var(--time); }
-#time h3 { color: var(--time); }
-#privacy .section::before { background: var(--privacy); }
-#privacy h3 { color: var(--privacy); }
-#block .section::before { background: var(--block); }
-#block h3 { color: var(--block); }
-#clear .section::before { background: var(--advanced); }
-#clear h3 { color: var(--advanced); }
-#import .section::before { background: var(--import); }
-#import h3 { color: var(--import); }
+#core .section::before {
+  background: var(--core);
+}
+
+#core h3 {
+  color: var(--core);
+}
+
+#privacy .section::before {
+  background: var(--privacy);
+}
+
+#privacy h3 {
+  color: var(--privacy);
+}
+
+#block .section::before {
+  background: var(--block);
+}
+
+#block h3 {
+  color: var(--block);
+}
+
+#clear .section::before {
+  background: var(--advanced);
+}
+
+#clear h3 {
+  color: var(--advanced);
+}
+
+#import .section::before {
+  background: var(--import);
+}
+
+#import h3 {
+  color: var(--import);
+}
 
 .feature-toggle {
   float: right;
@@ -248,11 +308,11 @@ p {
   transition: .4s;
 }
 
-input:checked + .slider {
+input:checked+.slider {
   background: #10b981;
 }
 
-input:checked + .slider:before {
+input:checked+.slider:before {
   transform: translateX(28px);
 }
 
@@ -266,11 +326,13 @@ label {
   font-weight: 600;
 }
 
-input[type="text"], input[type="number"], textarea {
+input[type="text"],
+input[type="number"],
+textarea {
   width: 100%;
   padding: 16px;
-  background: rgba(255,255,255,.08);
-  border: 1px solid rgba(255,255,255,.2);
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid rgba(255, 255, 255, .2);
   border-radius: 14px;
   color: white;
   font-size: 1rem;
@@ -294,16 +356,34 @@ input[type="text"], input[type="number"], textarea {
   transform: translateY(-4px);
 }
 
-#core .btn { background: var(--core); box-shadow: 0 8px 30px rgba(59,130,246,.6); }
-#time .btn { background: var(--time); box-shadow: 0 8px 30px rgba(251,146,60,.6); }
-#privacy .btn { background: var(--privacy); box-shadow: 0 8px 30px rgba(167,139,250,.6); }
-#block .btn { background: var(--block); box-shadow: 0 8px 30px rgba(239,68,68,.6); }
-#clear .btn { background: var(--advanced); box-shadow: 0 8px 30px rgba(245,158,11,.6); }
-#import .btn { background: var(--import); box-shadow: 0 8px 30px rgba(16,185,129,.6); }
+#core .btn {
+  background: var(--core);
+  box-shadow: 0 8px 30px rgba(59, 130, 246, .6);
+}
+
+#privacy .btn {
+  background: var(--privacy);
+  box-shadow: 0 8px 30px rgba(167, 139, 250, .6);
+}
+
+#block .btn {
+  background: var(--block);
+  box-shadow: 0 8px 30px rgba(239, 68, 68, .6);
+}
+
+#clear .btn {
+  background: var(--advanced);
+  box-shadow: 0 8px 30px rgba(245, 158, 11, .6);
+}
+
+#import .btn {
+  background: var(--import);
+  box-shadow: 0 8px 30px rgba(16, 185, 129, .6);
+}
 
 .item {
   padding: 18px;
-  background: rgba(255,255,255,.08);
+  background: rgba(255, 255, 255, .08);
   border-radius: 14px;
   display: flex;
   justify-content: space-between;
@@ -347,7 +427,7 @@ input[type="text"], input[type="number"], textarea {
 }
 
 .stat-card {
-  background: rgba(255,255,255,.08);
+  background: rgba(255, 255, 255, .08);
   padding: 20px;
   border-radius: 16px;
   text-align: center;
@@ -367,7 +447,7 @@ input[type="text"], input[type="number"], textarea {
 
 .graph-bar {
   height: 26px;
-  background: rgba(255,255,255,.1);
+  background: rgba(255, 255, 255, .1);
   border-radius: 12px;
   overflow: hidden;
   margin: 16px 0;
@@ -391,8 +471,8 @@ input[type="text"], input[type="number"], textarea {
 }
 
 .site-btn {
-  background: rgba(255,255,255,.1);
-  border: 1px solid rgba(255,255,255,.2);
+  background: rgba(255, 255, 255, .1);
+  border: 1px solid rgba(255, 255, 255, .2);
   padding: 14px;
   border-radius: 12px;
   text-align: center;
@@ -402,6 +482,6 @@ input[type="text"], input[type="number"], textarea {
 }
 
 .site-btn:hover {
-  background: rgba(167,139,250,.3);
+  background: rgba(167, 139, 250, .3);
   transform: translateY(-2px);
 }

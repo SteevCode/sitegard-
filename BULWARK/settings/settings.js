@@ -1,43 +1,47 @@
-// Global variable to store current site limits
-let currentSiteLimits = [];
+
 
 // Tab switching
 // Tab switching - FIXED VERSION
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
   console.log('Settings page loaded - initializing tabs');
-  
+
   // Initialize tabs first
   initializeTabs();
-  
-  // Then initialize other functionality
-  initializeTimeRestrictions();
-  
+
+
+
   // Initialize site blocker if block tab is active on load
   if (document.getElementById('block').classList.contains('active')) {
     initializeSiteBlocker();
   }
-  
+
   // Load privacy data if privacy tab is active
   if (document.getElementById('privacy').classList.contains('active')) {
     setTimeout(loadPrivacyAnalysisData, 100);
   }
-  
-  // Load ad block stats if core tab is active
+
+  // Load CORE stats if core tab is active
   if (document.getElementById('core').classList.contains('active')) {
-    loadAdBlockStats();
+    updateCoreStats();
   }
+
+  // Initialize Data Management
+  initializeDataManagement();
+
+  // Initialize Toggles
+  initializeGlobalToggles();
 });
 
 // Separate function for tab initialization
 function initializeTabs() {
   const tabButtons = document.querySelectorAll('.tab-btn');
-  
+
   console.log('Found tab buttons:', tabButtons.length);
-  
+
   tabButtons.forEach(button => {
-    button.addEventListener('click', function() {
+    button.addEventListener('click', function () {
       console.log('Tab clicked:', this.dataset.tab);
-      
+
       // Remove active class from all tabs and contents
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.classList.remove('active');
@@ -45,16 +49,16 @@ function initializeTabs() {
       document.querySelectorAll('.content').forEach(content => {
         content.classList.remove('active');
       });
-      
+
       // Add active class to clicked tab and corresponding content
       this.classList.add('active');
       const tabId = this.dataset.tab;
       const content = document.getElementById(tabId);
-      
+
       if (content) {
         content.classList.add('active');
         console.log('Activated tab:', tabId);
-        
+
         // Load data for the activated tab
         loadTabData(tabId);
       } else {
@@ -67,11 +71,9 @@ function initializeTabs() {
 // Function to load data when tabs are switched
 function loadTabData(tabId) {
   console.log('Loading data for tab:', tabId);
-  
-  switch(tabId) {
-    case 'time':
-      loadTimeSettings();
-      break;
+
+  switch (tabId) {
+
     case 'block':
       initializeSiteBlocker();
       break;
@@ -79,7 +81,7 @@ function loadTabData(tabId) {
       setTimeout(loadPrivacyAnalysisData, 100);
       break;
     case 'core':
-      loadAdBlockStats();
+      updateCoreStats();
       break;
     default:
       console.log('No specific data to load for tab:', tabId);
@@ -95,417 +97,106 @@ document.addEventListener('click', e => {
   }
 });
 
-// Load Ad Blocker Stats
-async function loadAdBlockStats() {
-  try {
-    const response = await chrome.runtime.sendMessage({ action: "get_adblocker_stats" });
-    if (response?.success) {
-      document.getElementById('adsBlockedCount').textContent = response.data.adsBlocked;
-    }
-  } catch (err) {
-    console.log("Ad stats not ready yet");
-  }
-}
+// ==================== CORE PROTECTION & STATS ====================
 
-// Call on load + refresh every 3 seconds
-loadAdBlockStats();
-setInterval(loadAdBlockStats, 3000);
+function initializeGlobalToggles() {
+  const coreToggle = document.getElementById('coreProtectionToggle');
+  const privacyToggle = document.getElementById('privacyMasterToggle');
 
-// ==================== TIME RESTRICTIONS FUNCTIONALITY ====================
-function initializeTimeRestrictions() {
-  try {
-    console.log('Initializing time restrictions...');
-    
-    // Load current settings when page loads
-    if (document.getElementById('time').classList.contains('active')) {
-      loadTimeSettings();
-    }
-    
-    // Add event listeners
-    const addSiteLimitBtn = document.getElementById('addSiteLimit');
-    const saveTimeSettingsBtn = document.getElementById('saveTimeSettings');
-    const timeMasterToggle = document.getElementById('timeMasterToggle');
-    
-    if (addSiteLimitBtn) {
-      addSiteLimitBtn.addEventListener('click', addSiteLimit);
-    }
-    if (saveTimeSettingsBtn) {
-      saveTimeSettingsBtn.addEventListener('click', saveAllTimeSettings);
-    }
-    if (timeMasterToggle) {
-      timeMasterToggle.addEventListener('change', toggleTimeRestrictions);
-    }
-    
-    // Input validation
-    const siteUrlInput = document.getElementById('siteUrl');
-    const siteMinsInput = document.getElementById('siteMins');
-    const globalLimitInput = document.getElementById('globalTimeLimit');
-    
-    if (siteUrlInput) siteUrlInput.addEventListener('input', clearErrors);
-    if (siteMinsInput) siteMinsInput.addEventListener('input', clearErrors);
-    if (globalLimitInput) globalLimitInput.addEventListener('input', clearErrors);
-    
-  } catch (error) {
-    console.error('Error initializing time restrictions:', error);
-    showError('siteLimitError', 'Failed to initialize time restrictions');
-  }
-}
-
-function loadTimeSettings() {
-  console.log('🔄 Loading time settings...');
-  
-  if (typeof chrome !== 'undefined' && chrome.runtime) {
-    chrome.runtime.sendMessage({action: "time_getStats"}, response => {
-      if (response && response.success) {
-        console.log('✅ Time settings loaded:', response.data);
-        currentSiteLimits = response.data.siteLimits || [];
-        updateTimeUI(response.data);
-      } else {
-        console.error('❌ Failed to load time settings:', response);
-        // Use empty data if Chrome API fails
-        const emptyData = {
-          globalUsed: 0,
-          globalLimit: null,
-          siteLimits: [],
-          enabled: false,
-          warningMessage: "Your daily browsing time is over! Take a break."
-        };
-        currentSiteLimits = [];
-        updateTimeUI(emptyData);
+  // Core Protection (AdBlocker) Toggle
+  if (coreToggle) {
+    // 1. Get initial state
+    chrome.runtime.sendMessage({ action: "adblocker_getSettings" }, response => {
+      if (response?.success) {
+        coreToggle.checked = response.settings.enabled;
       }
     });
-  } else {
-    console.error('❌ Chrome runtime not available');
-    const emptyData = {
-      globalUsed: 0,
-      globalLimit: null,
-      siteLimits: currentSiteLimits,
-      enabled: false,
-      warningMessage: "Your daily browsing time is over! Take a break."
-    };
-    updateTimeUI(emptyData);
-  }
-}
-function updateTimeUI(data) {
-  try {
-    console.log('🔄 Updating time UI with data:', data);
 
-    if (!data) {
-      console.error('❌ No data provided to updateTimeUI');
-      return;
-    }
-
-    // Update global limit - handle null/undefined
-    const globalLimitInput = document.getElementById('globalTimeLimit');
-    if (globalLimitInput) {
-      globalLimitInput.value = data.globalLimit || '';
-      console.log('✅ Set global limit input to:', data.globalLimit);
-    }
-
-    // Update warning message
-    const warningInput = document.getElementById('warningMessage');
-    if (warningInput) {
-      warningInput.value = data.warningMessage || "Your daily browsing time is over! Take a break.";
-    }
-
-    // Update master toggle - enable only if global limit is set
-    const masterToggle = document.getElementById('timeMasterToggle');
-    if (masterToggle) {
-      masterToggle.checked = data.enabled && data.globalLimit > 0;
-      console.log('✅ Set master toggle to:', masterToggle.checked);
-    }
-
-    // Update site limits list
-    updateSiteLimitsList(data.siteLimits || []);
-
-    console.log('✅ Time UI updated successfully');
-
-  } catch (error) {
-    console.error('❌ Error updating time UI:', error);
-    showError('siteLimitError', 'Error displaying time settings: ' + error.message);
-  }
-}
-
-
-
-function updateSiteLimitsList(siteLimits) {
-  const container = document.getElementById('siteLimitsList');
-  if (!container) {
-    console.error('siteLimitsList container not found!');
-    return;
-  }
-  
-  try {
-    console.log('Updating site limits list with:', siteLimits);
-    
-    // Update the global state
-    currentSiteLimits = siteLimits;
-    
-    // Always clear the container first
-    container.innerHTML = '';
-    
-    if (!siteLimits || siteLimits.length === 0) {
-      container.innerHTML = '<div style="text-align: center; color: var(--muted); padding: 20px;">No site limits added yet</div>';
-      console.log('No site limits to display');
-      return;
-    }
-    
-    siteLimits.forEach(site => {
-      const div = document.createElement('div');
-      div.className = 'item';
-      div.innerHTML = `
-        <span>
-          <strong>${escapeHtml(site.site)}</strong><br>
-          ${site.limit} min/day • Used: ${site.used || 0} min • ${site.enabled ? 'Enabled' : 'Disabled'}
-        </span>
-        <div>
-          <i class="fas ${site.enabled ? 'fa-toggle-on' : 'fa-toggle-off'} toggle-btn ${site.enabled ? 'active' : ''}" 
-             data-site="${escapeHtml(site.site)}" title="${site.enabled ? 'Disable' : 'Enable'}"></i>
-          <i class="fas fa-trash remove" data-site="${escapeHtml(site.site)}" title="Remove"></i>
-        </div>
-      `;
-      container.appendChild(div);
-    });
-    
-    console.log('Added ' + siteLimits.length + ' site limits to the list');
-    
-    // Add event listeners for toggle and remove buttons
-    container.querySelectorAll('.toggle-btn').forEach(btn => {
-      btn.addEventListener('click', function() {
-        const site = this.dataset.site;
-        const enabled = !this.classList.contains('active');
-        console.log('Toggling site limit:', site, 'to', enabled);
-        toggleSiteLimit(site, enabled);
-      });
-    });
-    
-    container.querySelectorAll('.remove').forEach(btn => {
-      btn.addEventListener('click', function() {
-        const site = this.dataset.site;
-        console.log('Removing site limit:', site);
-        if (confirm(`Are you sure you want to remove time limit for ${site}?`)) {
-          removeSiteLimit(site);
-        }
-      });
-    });
-    
-  } catch (error) {
-    console.error('Error updating site limits list:', error);
-    showError('siteLimitError', 'Error displaying site limits');
-  }
-}
-
-function addSiteLimit() {
-  console.log('Add site limit clicked');
-  
-  const urlInput = document.getElementById('siteUrl');
-  const minsInput = document.getElementById('siteMins');
-  
-  if (!urlInput || !minsInput) {
-    console.error('Input elements not found');
-    return;
-  }
-  
-  let site = urlInput.value.trim();
-  const limit = minsInput.value.trim();
-  
-  console.log('Site:', site, 'Limit:', limit);
-  
-  // Validation
-  if (!site) {
-    showError('siteLimitError', 'Please enter a site URL');
-    urlInput.focus();
-    return;
-  }
-  
-  if (!limit || isNaN(limit) || parseInt(limit) <= 0) {
-    showError('siteLimitError', 'Please enter a valid time limit (positive number)');
-    minsInput.focus();
-    return;
-  }
-  
-  // Improved domain validation and normalization
-  try {
-    // Remove http://, https://, and www. prefixes
-    site = site.replace(/^(https?:\/\/)?(www\.)?/, '');
-    
-    // Remove any paths after the domain
-    site = site.split('/')[0];
-    
-    // Remove any port numbers
-    site = site.split(':')[0];
-    
-    console.log('Normalized site:', site);
-    
-    // Check if it's a valid domain format
-    const domainRegex = /^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
-    
-    if (!domainRegex.test(site) || !site.includes('.')) {
-      showError('siteLimitError', 'Please enter a valid domain (e.g., "facebook.com" or "example.co.uk")');
-      urlInput.focus();
-      return;
-    }
-    
-  } catch (error) {
-    console.error('Error validating domain:', error);
-    showError('siteLimitError', 'Invalid domain format');
-    urlInput.focus();
-    return;
-  }
-  
-  clearErrors();
-  
-  // Check if site already exists
-  const existingSiteIndex = currentSiteLimits.findIndex(s => s.site === site);
-  if (existingSiteIndex !== -1) {
-    showError('siteLimitError', `Site "${site}" already has a time limit`);
-    urlInput.focus();
-    return;
-  }
-  
-  // Add the new site to current list
-  const newSite = {
-    site: site,
-    limit: parseInt(limit),
-    used: 0,
-    enabled: true
-  };
-  
-  currentSiteLimits.push(newSite);
-  
-  // Update the UI with the updated list
-  updateSiteLimitsList(currentSiteLimits);
-  urlInput.value = '';
-  minsInput.value = '';
-  showSuccess('Site limit added successfully');
-  
-  // Save to Chrome storage if available
-  if (typeof chrome !== 'undefined' && chrome.runtime) {
-    chrome.runtime.sendMessage({
-      action: "time_addSiteLimit",
-      site: site,
-      limit: limit
-    });
-  }
-}
-
-function toggleSiteLimit(site, enabled) {
-  console.log('Toggling site limit:', site, 'to', enabled);
-  
-  // Update the site in current list
-  const siteIndex = currentSiteLimits.findIndex(s => s.site === site);
-  if (siteIndex !== -1) {
-    currentSiteLimits[siteIndex].enabled = enabled;
-    updateSiteLimitsList(currentSiteLimits);
-    showSuccess(`Site limit ${enabled ? 'enabled' : 'disabled'} successfully`);
-    
-    // Save to Chrome storage if available
-    if (typeof chrome !== 'undefined' && chrome.runtime) {
+    // 2. Add listener
+    coreToggle.addEventListener('change', (e) => {
       chrome.runtime.sendMessage({
-        action: "time_toggleSiteLimit",
-        site: site,
-        enabled: enabled
+        action: "adblocker_toggle",
+        enabled: e.target.checked
       });
-    }
-  }
-}
-
-function removeSiteLimit(site) {
-  console.log('Removing site limit:', site);
-  
-  // Remove the site from current list
-  currentSiteLimits = currentSiteLimits.filter(s => s.site !== site);
-  
-  // Update the UI with the updated list
-  updateSiteLimitsList(currentSiteLimits);
-  showSuccess('Site limit removed successfully');
-  
-  // Save to Chrome storage if available
-  if (typeof chrome !== 'undefined' && chrome.runtime) {
-    chrome.runtime.sendMessage({
-      action: "time_removeSiteLimit",
-      site: site
+      // Also toggle visual state of cards maybe? Not strictly needed.
     });
   }
-}
 
-function toggleTimeRestrictions() {
-  const toggle = document.getElementById('timeMasterToggle');
-  const globalLimitInput = document.getElementById('globalTimeLimit');
-  
-  if (!toggle || !globalLimitInput) return;
-  
-  console.log('Time restrictions toggled:', toggle.checked);
-  
-  if (!toggle.checked) {
-    // Disabling - clear global limit
-    globalLimitInput.value = '';
-    updateGlobalLimit();
-  }
-  // Enabling happens when global limit is set
-}
-
-function updateGlobalLimit() {
-  const limitInput = document.getElementById('globalTimeLimit');
-  const messageInput = document.getElementById('warningMessage');
-  
-  if (!limitInput || !messageInput) {
-    console.error('❌ Global limit inputs not found');
-    return;
-  }
-  
-  const limit = limitInput.value.trim();
-  const message = messageInput.value.trim();
-  
-  console.log('🔄 Saving global limit:', { limit, message });
-  
-  // Validate limit if provided
-  if (limit && (isNaN(limit) || parseInt(limit) < 1 || parseInt(limit) > 1440)) {
-    showError('siteLimitError', 'Global limit must be between 1 and 1440 minutes');
-    return;
-  }
-  
-  // Convert empty string to null
-  const processedLimit = limit === '' ? null : limit;
-  
-  // Save to Chrome storage
-  if (typeof chrome !== 'undefined' && chrome.runtime) {
-    chrome.runtime.sendMessage({
-      action: "time_updateGlobalLimit",
-      limit: processedLimit,
-      message: message
-    }, response => {
-      if (response && response.success) {
-        console.log('✅ Global limit saved successfully');
-        showSuccess('Global limit saved successfully!');
-        
-        // Update the UI to reflect the saved state
-        loadTimeSettings();
-        
-      } else {
-        console.error('❌ Failed to save global limit:', response);
-        showError('siteLimitError', response?.error || 'Failed to save global limit');
+  // Privacy Analysis Toggle
+  if (privacyToggle) {
+    // 1. Get initial state
+    chrome.runtime.sendMessage({ action: "privacy_getStats" }, response => {
+      if (response?.success) {
+        privacyToggle.checked = response.data.enabled !== false;
       }
     });
-  } else {
-    showSuccess('Global limit updated (demo mode)');
+
+    // 2. Add listener
+    privacyToggle.addEventListener('change', (e) => {
+      chrome.runtime.sendMessage({
+        action: "privacy_toggle",
+        enabled: e.target.checked
+      });
+    });
   }
-}
-function saveAllTimeSettings() {
-  console.log('Saving all time settings');
-  updateGlobalLimit();
 }
 
-function clearErrors() {
-  const errorElement = document.getElementById('siteLimitError');
-  if (errorElement) {
-    errorElement.style.display = 'none';
+// Unified Stats Updater
+async function updateCoreStats() {
+  console.log("Updating Core Stats...");
+
+  // 1. Phishing / Threats Blocked (Use Activity Log for accuracy)
+  try {
+    const logResponse = await chrome.runtime.sendMessage({ action: "get_activity_log" });
+    if (logResponse && logResponse.success && logResponse.data) {
+      const blocks = logResponse.data.filter(a => (a.type === 'phishing' || a.type === 'block') && !a.message.includes('Kill Switch'));
+      document.getElementById('phishingBlocked').textContent = blocks.length;
+    }
+  } catch (e) {
+    console.error("Activity log stats error:", e);
   }
-  const statusElement = document.getElementById('saveStatus');
-  if (statusElement) {
-    statusElement.innerHTML = '';
+
+  // 2. Ad Stats (Just for Ads count)
+  try {
+    const adStats = await chrome.runtime.sendMessage({ action: "adblocker_getStats" });
+    if (adStats?.success) {
+      // Keep ads count from adblocker stats
+      // Note: We are no longer using trackersBlocked for phishing count
+      const adsCountEl = document.getElementById('adsBlockedCount');
+      if (adsCountEl) adsCountEl.textContent = adStats.stats.adsBlocked || 0;
+    }
+  } catch (e) {
+    console.error("Ad stats error:", e);
+  }
+
+  // 3. Blocked Sites Count (Manual Blocker)
+  try {
+    const blockStats = await chrome.runtime.sendMessage({ action: "blocker_getStats" });
+    if (blockStats?.success) {
+      document.getElementById('blockedSitesCount').textContent = blockStats.data.blockedCount || 0;
+    }
+  } catch (e) {
+    console.error("Blocker stats error:", e);
+  }
+
+  // 4. Privacy Scans Count
+  try {
+    const privacyStats = await chrome.runtime.sendMessage({ action: "privacy_getStats" });
+    if (privacyStats?.success) {
+      document.getElementById('privacyScansCount').textContent = privacyStats.data.totalScans || 0;
+    }
+  } catch (e) {
+    console.error("Privacy stats error:", e);
   }
 }
+
+// Call on load + refresh every 5 seconds
+updateCoreStats();
+setInterval(updateCoreStats, 5000);
+
+
+
+
 
 function showError(elementId, message) {
   const element = document.getElementById(elementId);
@@ -524,7 +215,7 @@ function showSuccess(message) {
     statusElement.style.color = '#10b981';
     statusElement.style.display = 'block';
     console.log('Success:', message);
-    
+
     setTimeout(() => {
       statusElement.style.display = 'none';
     }, 3000);
@@ -544,7 +235,7 @@ function escapeHtml(unsafe) {
 
 // ==================== PRIVACY ANALYSIS FUNCTIONALITY ====================
 function loadPrivacyAnalysisData() {
-  chrome.runtime.sendMessage({action: "get_privacy_stats"}, response => {
+  chrome.runtime.sendMessage({ action: "get_privacy_stats" }, response => {
     if (response && response.success) {
       updatePrivacyAnalysisUI(response.data);
     } else {
@@ -554,17 +245,20 @@ function loadPrivacyAnalysisData() {
 }
 
 function updatePrivacyAnalysisUI(data) {
-  // Update overall score
-  const overallScore = data.overallPrivacyScore || 0;
-  document.getElementById('overallPrivacyScore').textContent = 
-    `Overall Privacy Score: ${overallScore}%`;
-  
+  // Update overall score - User requested removal, so we will set it to a generic title or empty
+  const overallElement = document.getElementById('overallPrivacyScore');
+  if (overallElement) {
+    overallElement.textContent = "Select a site to view details";
+    overallElement.style.fontSize = "1.2rem";
+    overallElement.style.color = "var(--muted)";
+  }
+
   // Update daily analyzed count
   document.getElementById('dailyAnalyzedCount').textContent = data.dailyAnalyzed || 0;
-  
+
   // Update graphs with average data from stored sites
   updatePrivacyGraphs(data.storedSites);
-  
+
   // Update analyzed sites list
   updateAnalyzedSitesList(data.storedSites);
 }
@@ -575,41 +269,44 @@ function updatePrivacyGraphs(storedSites) {
     document.getElementById('dataCollectionBar').style.width = '0%';
     document.getElementById('dataUsageBar').style.width = '0%';
     document.getElementById('dataSharingBar').style.width = '0%';
-    
+
     document.getElementById('dataCollectionText').textContent = 'Data Collection: No data';
     document.getElementById('dataUsageText').textContent = 'Data Usage: No data';
     document.getElementById('dataSharingText').textContent = 'Data Sharing: No data';
     return;
   }
-  
+
   // Calculate averages
   let totalCollection = 0;
   let totalUsage = 0;
   let totalSharing = 0;
-  
+
   storedSites.forEach(site => {
-    if (site.analysis) {
-      totalCollection += site.analysis.dataCollection?.score || 0;
-      totalUsage += site.analysis.dataUsage?.score || 0;
-      totalSharing += site.analysis.dataSharing?.score || 0;
-    }
+    // Map legacy or new structure correctly
+    const read = (site.analysis && site.analysis.read) ? site.analysis.read.score : (site.read ? site.read.score : 0);
+    const store = (site.analysis && site.analysis.store) ? site.analysis.store.score : (site.store ? site.store.score : 0);
+    const share = (site.analysis && site.analysis.share) ? site.analysis.share.score : (site.share ? site.share.score : 0);
+
+    totalCollection += read;
+    totalUsage += store;
+    totalSharing += share;
   });
-  
+
   const avgCollection = Math.round(totalCollection / storedSites.length);
   const avgUsage = Math.round(totalUsage / storedSites.length);
   const avgSharing = Math.round(totalSharing / storedSites.length);
-  
+
   // Update bars
   document.getElementById('dataCollectionBar').style.width = avgCollection + '%';
   document.getElementById('dataUsageBar').style.width = avgUsage + '%';
   document.getElementById('dataSharingBar').style.width = avgSharing + '%';
-  
+
   // Update texts
-  document.getElementById('dataCollectionText').textContent = 
+  document.getElementById('dataCollectionText').textContent =
     `Data Collection: ${avgCollection}% - ${getRiskLevel(avgCollection)}`;
-  document.getElementById('dataUsageText').textContent = 
+  document.getElementById('dataUsageText').textContent =
     `Data Usage: ${avgUsage}% - ${getRiskLevel(avgUsage)}`;
-  document.getElementById('dataSharingText').textContent = 
+  document.getElementById('dataSharingText').textContent =
     `Data Sharing: ${avgSharing}% - ${getRiskLevel(avgSharing)}`;
 }
 
@@ -622,12 +319,12 @@ function getRiskLevel(score) {
 function updateAnalyzedSitesList(storedSites) {
   const container = document.getElementById('analyzedSitesList');
   container.innerHTML = '';
-  
+
   if (!storedSites || storedSites.length === 0) {
     container.innerHTML = '<div style="text-align:center;color:var(--muted);padding:20px">No sites analyzed yet</div>';
     return;
   }
-  
+
   storedSites.forEach(site => {
     const siteBtn = document.createElement('div');
     siteBtn.className = 'site-btn';
@@ -649,19 +346,34 @@ function getScoreColor(score) {
 }
 
 function showSitePrivacyDetails(site) {
-  // Update graphs with specific site data
-  if (site.analysis) {
-    document.getElementById('dataCollectionBar').style.width = site.analysis.dataCollection?.score + '%';
-    document.getElementById('dataUsageBar').style.width = site.analysis.dataUsage?.score + '%';
-    document.getElementById('dataSharingBar').style.width = site.analysis.dataSharing?.score + '%';
-    
-    document.getElementById('dataCollectionText').textContent = 
-      `Data Collection: ${site.analysis.dataCollection?.score}%`;
-    document.getElementById('dataUsageText').textContent = 
-      `Data Usage: ${site.analysis.dataUsage?.score}%`;
-    document.getElementById('dataSharingText').textContent = 
-      `Data Sharing: ${site.analysis.dataSharing?.score}%`;
+  // Update overall header using the repurposed element
+  const overallElement = document.getElementById('overallPrivacyScore');
+  if (overallElement) {
+    overallElement.textContent = `Results for: ${site.domain}`;
+    overallElement.style.color = "var(--text)";
   }
+
+  // Update graphs with specific site data using correct paths
+  // Fallback chain: site.analysis.read -> site.read -> 0
+  const readScore = (site.analysis && site.analysis.read && site.analysis.read.score)
+    || (site.read && site.read.score)
+    || 0;
+
+  const shareScore = (site.analysis && site.analysis.share && site.analysis.share.score)
+    || (site.share && site.share.score)
+    || 0;
+
+  const storeScore = (site.analysis && site.analysis.store && site.analysis.store.score)
+    || (site.store && site.store.score)
+    || 0;
+
+  document.getElementById('dataCollectionBar').style.width = readScore + '%';
+  document.getElementById('dataUsageBar').style.width = storeScore + '%'; // usage = store
+  document.getElementById('dataSharingBar').style.width = shareScore + '%';
+
+  document.getElementById('dataCollectionText').textContent = `Data Collection: ${readScore}%`;
+  document.getElementById('dataUsageText').textContent = `Data Usage: ${storeScore}%`;
+  document.getElementById('dataSharingText').textContent = `Data Sharing: ${shareScore}%`;
 }
 
 // ==================== SITE BLOCKER FUNCTIONALITY ====================
@@ -670,7 +382,7 @@ async function loadBlockedSites() {
   try {
     console.log('Loading blocked sites...');
     const response = await chrome.runtime.sendMessage({ action: "blocker_getBlockedSites" });
-    
+
     if (response && response.success) {
       console.log('Blocked sites loaded:', response.data);
       updateBlockedSitesUI(response.data);
@@ -700,31 +412,80 @@ function updateBlockedSitesUI(blockedSites) {
   }
 
   console.log('Displaying blocked sites:', blockedSites);
-  
-  blockedSites.forEach(site => {
+
+  blockedSites.forEach(siteObj => {
+    // Handle both new object format and potential legacy string format (just in case)
+    const url = typeof siteObj === 'string' ? siteObj : siteObj.url;
+    const enabled = typeof siteObj === 'string' ? true : siteObj.enabled;
+
     const div = document.createElement('div');
     div.className = 'item';
-    div.style.borderLeftColor = 'var(--red)';
+    // Visual indicator: Red border if enabled, Grey/Muted if disabled
+    div.style.borderLeftColor = enabled ? 'var(--red)' : '#64748b';
+    div.style.opacity = enabled ? '1' : '0.7';
+
     div.innerHTML = `
-      <span style="color: var(--red); font-weight: 600;">${escapeHtml(site)}</span>
-      <i class="fas fa-trash remove" data-site="${escapeHtml(site)}" title="Remove"></i>
+      <span style="color: ${enabled ? 'var(--red)' : 'var(--muted)'}; font-weight: 600;">
+        ${escapeHtml(url)}
+        ${!enabled ? '<span style="font-size:0.8em; color:var(--muted); font-weight:400; margin-left:8px">(Disabled)</span>' : ''}
+      </span>
+      <div>
+        <i class="fas ${enabled ? 'fa-toggle-on' : 'fa-toggle-off'} toggle-btn ${enabled ? 'active' : ''}" 
+           data-site="${escapeHtml(url)}" 
+           title="${enabled ? 'Disable' : 'Enable'}"
+           style="margin-right: 12px; cursor: pointer; color: ${enabled ? 'var(--primary)' : '#64748b'}">
+        </i>
+        <i class="fas fa-trash remove" data-site="${escapeHtml(url)}" title="Remove"></i>
+      </div>
     `;
     list.appendChild(div);
   });
 
   // Add event listeners for remove buttons
   list.querySelectorAll('.remove').forEach(btn => {
-    btn.addEventListener('click', function() {
+    btn.addEventListener('click', function () {
       const site = this.dataset.site;
       removeBlockedSite(site);
     });
   });
+
+  // Add event listeners for toggle buttons
+  list.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', function () {
+      const site = this.dataset.site;
+      const currentState = this.classList.contains('active');
+      const newState = !currentState; // Toggle
+      toggleBlockedSite(site, newState);
+    });
+  });
+}
+
+async function toggleBlockedSite(site, enabled) {
+  try {
+    console.log(`Toggling site ${site} to ${enabled}`);
+    const response = await chrome.runtime.sendMessage({
+      action: "blocker_toggleSite",
+      site: site,
+      enabled: enabled
+    });
+
+    if (response && response.success) {
+      // Reload list to reflect changes
+      await loadBlockedSites();
+      showBlockedSuccess(`Site ${enabled ? 'enabled' : 'disabled'} successfully`);
+    } else {
+      showBlockedError(response.error || 'Failed to toggle site');
+    }
+  } catch (error) {
+    console.error('Error toggling site:', error);
+    showBlockedError('Error toggling site: ' + error.message);
+  }
 }
 
 async function addBlockedSite() {
   const siteInput = document.getElementById('blockSite');
   let site = siteInput.value.trim();
-  
+
   if (!site) {
     showBlockedError('Please enter a website');
     return;
@@ -745,12 +506,12 @@ async function addBlockedSite() {
     }
 
     console.log('Adding blocked site:', site);
-    
-    const response = await chrome.runtime.sendMessage({ 
-      action: "blocker_addSite", 
-      site: site 
+
+    const response = await chrome.runtime.sendMessage({
+      action: "blocker_addSite",
+      site: site
     });
-    
+
     if (response && response.success) {
       siteInput.value = '';
       clearBlockedError();
@@ -766,25 +527,25 @@ async function addBlockedSite() {
 }
 
 async function removeBlockedSite(site) {
-  if (!confirm(`Are you sure you want to unblock ${site}?`)) return;
+  if (!confirm(`Are you sure you want to remove ${site} from the block list?`)) return;
 
   try {
     console.log('Removing blocked site:', site);
-    
-    const response = await chrome.runtime.sendMessage({ 
-      action: "blocker_removeSite", 
-      site: site 
+
+    const response = await chrome.runtime.sendMessage({
+      action: "blocker_removeSite",
+      site: site
     });
-    
+
     if (response && response.success) {
       await loadBlockedSites();
-      showBlockedSuccess('Site unblocked successfully!');
+      showBlockedSuccess('Site removed successfully!');
     } else {
-      alert(response.error || 'Failed to unblock site');
+      alert(response.error || 'Failed to remove site');
     }
   } catch (error) {
     console.error('Error removing blocked site:', error);
-    alert('Error unblocking site: ' + error.message);
+    alert('Error removing site: ' + error.message);
   }
 }
 
@@ -793,6 +554,20 @@ function showBlockedError(message) {
   if (errorElement) {
     errorElement.textContent = message;
     errorElement.style.display = 'block';
+  }
+}
+
+function showBlockedSuccess(message) {
+  // Use a temporary success message or reuse the error element with green color
+  const errorElement = document.getElementById('blockSiteError');
+  if (errorElement) {
+    errorElement.textContent = message;
+    errorElement.style.color = '#10b981'; // Green
+    errorElement.style.display = 'block';
+    setTimeout(() => {
+      errorElement.style.display = 'none';
+      errorElement.style.color = '#ef4444'; // Reset to red
+    }, 3000);
   }
 }
 
@@ -816,11 +591,11 @@ function showBlockedSuccess(message) {
     font-weight: 600;
   `;
   successDiv.textContent = message;
-  
+
   const list = document.getElementById('blockedSitesList');
   if (list && list.parentNode) {
     list.parentNode.insertBefore(successDiv, list);
-    
+
     // Remove after 3 seconds
     setTimeout(() => {
       if (successDiv.parentNode) {
@@ -833,25 +608,25 @@ function showBlockedSuccess(message) {
 // Initialize site blocker when tab is activated
 function initializeSiteBlocker() {
   console.log('Initializing site blocker...');
-  
+
   // Load blocked sites when block tab is active
   loadBlockedSites();
-  
+
   // Add event listeners
   const addBlockedBtn = document.getElementById('addBlocked');
   const blockSiteInput = document.getElementById('blockSite');
   const siteBlockerToggle = document.getElementById('siteBlockerToggle');
-  
+
   if (addBlockedBtn) {
     addBlockedBtn.addEventListener('click', addBlockedSite);
   }
-  
+
   if (blockSiteInput) {
     blockSiteInput.addEventListener('keypress', e => {
       if (e.key === 'Enter') addBlockedSite();
     });
   }
-  
+
   if (siteBlockerToggle) {
     // Load current toggle state
     chrome.runtime.sendMessage({ action: "blocker_getStats" }, response => {
@@ -859,8 +634,8 @@ function initializeSiteBlocker() {
         siteBlockerToggle.checked = response.data.enabled;
       }
     });
-    
-    siteBlockerToggle.addEventListener('change', function() {
+
+    siteBlockerToggle.addEventListener('change', function () {
       chrome.runtime.sendMessage({
         action: "blocker_toggle",
         enabled: this.checked
@@ -870,22 +645,66 @@ function initializeSiteBlocker() {
 }
 
 // Temporary debug function - call this in browser console to test
-window.debugSiteBlocker = async function() {
+window.debugSiteBlocker = async function () {
   console.log('=== SITE BLOCKER DEBUG ===');
-  
+
   // Test getting blocked sites
   const response = await chrome.runtime.sendMessage({ action: "blocker_getBlockedSites" });
   console.log('Blocked sites response:', response);
-  
+
   // Test adding a site
-  const testResponse = await chrome.runtime.sendMessage({ 
-    action: "blocker_addSite", 
-    site: 'test.com' 
+  const testResponse = await chrome.runtime.sendMessage({
+    action: "blocker_addSite",
+    site: 'test.com'
   });
   console.log('Add test site response:', testResponse);
 };
 
-// Run when settings page is loaded
-document.addEventListener('DOMContentLoaded', () => {
-  initializeSiteBlocker();
-});
+// (Removed redundant DOMContentLoaded listener)
+
+// ==================== DATA MANAGEMENT ====================
+function initializeDataManagement() {
+  const btnReset = document.getElementById('btnResetAllData');
+  const btnClearActivity = document.getElementById('btnClearActivity');
+
+  if (btnReset) {
+    btnReset.addEventListener('click', async () => {
+      if (confirm('⚠️ FACTORY RESET WARNING ⚠️\n\nThis will delete ALL your settings, blocked sites, and statistics.\nThis action cannot be undone.\n\nAre you sure you want to proceed?')) {
+        try {
+          const response = await chrome.runtime.sendMessage({ action: "reset_all_data" });
+          if (response && response.success) {
+            alert('Bulwark has been reset to factory defaults.');
+            window.location.reload();
+          } else {
+            alert('Reset failed: ' + (response?.error || 'Unknown error'));
+          }
+        } catch (error) {
+          console.error(error);
+          alert('Error during reset.');
+        }
+      }
+    });
+  }
+
+  if (btnClearActivity) {
+    btnClearActivity.addEventListener('click', async () => {
+      if (confirm('Clear all activity logs and statistics?\nYour settings and blocked lists will be saved.')) {
+        try {
+          const response = await chrome.runtime.sendMessage({ action: "clear_activity_log" });
+          if (response && response.success) {
+            alert('Activity logs cleared successfully.');
+            // Reload specific stats if on current page, or just reload page
+            updateCoreStats();
+            // Using a simple reload to refresh all UI
+            window.location.reload();
+          } else {
+            alert('Clear failed: ' + (response?.error || 'Unknown error'));
+          }
+        } catch (error) {
+          console.error(error);
+          alert('Error clearing logs.');
+        }
+      }
+    });
+  }
+}

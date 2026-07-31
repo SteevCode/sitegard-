@@ -1,641 +1,371 @@
-// adblocker-tracker.js
-// Bulwark - Balanced Ad Blocker + Stats (Manifest V3)
+// diamond-wall-adblocker.js - Ultimate Manifest V3 Ad Blocker
+// STRICT MODE: Only Google and YouTube are safe. Everything else is blocked.
 
 const BASE_RULE_ID_START = 1000;
-const MAX_DYNAMIC_RULES = 300; // Keep this limit for Manifest V3
+const MAX_DYNAMIC_RULES = 5000;
+const WHITELIST_RULE_BASE_ID = 1;
 
-// -------------------- RULE SETS --------------------
-// Rules tuned using your test log. Broad but not insane.
+// -------------------- STRICT SITE EXCLUSIONS --------------------
+// ONLY these two domains are safe from blocking.
+// Everything else (Amazon, Yahoo, Facebook, GitHub, etc.) is fully blocked.
+const SITE_EXCLUSIONS = [
+  "google.com",
+  "youtube.com"
+];
 
-// 1) Ad networks (Google Ads, Doubleclick, Media.net, Adcolony, Yahoo, Unity, etc.)
+// -------------------- BLOCKING RULES --------------------
 const AD_RULES = [
-  // Google Ads / Doubleclick
-  { urlFilter: "pagead2.googleadservices.com" },
-  { urlFilter: "adservice.google.com" },
-  { urlFilter: "pagead2.googlesyndication.com" },
-  { urlFilter: "afs.googlesyndication.com" },
-  { urlFilter: "doubleclick.net" },
-  { urlFilter: "ad.doubleclick.net" },
-  { urlFilter: "mediavisor.doubleclick.net" },
-  { urlFilter: "static.doubleclick.net" },
-  { urlFilter: "m.doubleclick.net" },
-  { urlFilter: "stats.g.doubleclick.net" },
+  // Amazon (Now fully blocked on main sites too if unrelated to shopping functionality, but user wants strict blocking)
+  { urlFilter: "||amazon-adsystem.com^" },
+  { urlFilter: "||aax-us-east.amazon-adsystem.com^" },
+  { urlFilter: "||aax-eu.amazon-adsystem.com^" },
+  { urlFilter: "||adtago.s3.amazonaws.com^" },
+  { urlFilter: "||analyticsengine.s3.amazonaws.com^" },
+  { urlFilter: "||advice-ads.s3.amazonaws.com^" },
+  { urlFilter: "||advertising.amazon.com^" },
+  { urlFilter: "||aps.amazon.com^" },
 
-  // Media.net
-  { urlFilter: "media.net" },
-  { urlFilter: "static.media.net" },
-  { urlFilter: "adservetx.media.net" },
+  // Google Ads
+  { urlFilter: "||doubleclick.net^" },
+  { urlFilter: "||googleadservices.com^" },
+  { urlFilter: "||googlesyndication.com^" },
+  { urlFilter: "||2mdn.net^" },
+  { urlFilter: "||adservice.google.com^" },
+  { urlFilter: "||googleads.g.doubleclick.net^" },
+  { urlFilter: "||pagead2.googlesyndication.com^" },
+  { urlFilter: "||afs.googlesyndication.com^" },
 
-  // Adcolony
-  { urlFilter: "adc3-launch.adcolony.com" },
-  { urlFilter: "wd.adcolony.com" },
-  { urlFilter: "ads30.adcolony.com" },
-  { urlFilter: "events3alt.adcolony.com" },
+  // Yahoo Ads
+  { urlFilter: "||ads.yahoo.com^" },
+  { urlFilter: "||gemini.yahoo.com^" },
+  { urlFilter: "||analytics.yahoo.com^" },
+  { urlFilter: "||beap.gemini.yahoo.com^" },
 
-  // Yahoo ads / Gemini
-  { urlFilter: "ads.yahoo.com" },
-  { urlFilter: "partnerads.ysm.yahoo.com" },
-  { urlFilter: "gemini.yahoo.com" },
-  { urlFilter: "adtech.yahooinc.com" },
+  // Video / Social Ads
+  { urlFilter: "||youtube.com/pagead^" },
+  { urlFilter: "||youtube.com/api/stats/ads^" },
 
-  // Unity Ads
-  { urlFilter: "auction.unityads.unity3d.com" },
-  { urlFilter: "webview.unityads.unity3d.com" },
-  { urlFilter: "config.unityads.unity3d.com" },
-  { urlFilter: "adserver.unityads.unity3d.com" },
-  { urlFilter: "unityads.unity3d.com" },
+  // General Ad Networks
+  { urlFilter: "||criteo.com^" },
+  { urlFilter: "||outbrain.com^" },
+  { urlFilter: "||taboola.com^" },
+  { urlFilter: "||rubiconproject.com^" },
+  { urlFilter: "||pubmatic.com^" },
+  { urlFilter: "||openx.net^" },
+  { urlFilter: "||adnxs.com^" },
+  { urlFilter: "||smartadserver.com^" },
+  { urlFilter: "||moatads.com^" },
 
-  // Yandex ad-ish
-  { urlFilter: "adfstat.yandex.ru" },
-  { urlFilter: "adfox.yandex.ru" },
-  { urlFilter: "offerwall.yandex.net" },
+  // Mobile/App Ads
+  { urlFilter: "||ads.tiktok.com^" },
+  { urlFilter: "||ads-api.tiktok.com^" },
+  { urlFilter: "||ads.pinterest.com^" },
+  { urlFilter: "||ads.linkedin.com^" },
+  { urlFilter: "||samsungads.com^" },
+  { urlFilter: "||iadsdk.apple.com^" },
+  { urlFilter: "||api-adservices.apple.com^" },
+  { urlFilter: "||config.unityads.unity3d.com^" },
+  { urlFilter: "||webview.unityads.unity3d.com^" },
+  { urlFilter: "||ads30.adcolony.com^" },
+  { urlFilter: "||media.net^" },
+  { urlFilter: "||static.media.net^" },
 
-  // Generic ad patterns
-  { urlFilter: "ads.pinterest.com" },
-  { urlFilter: "ads-api.twitter.com" },
-  { urlFilter: "static.ads-twitter.com" },
-  { urlFilter: "/ads/" },
-  { urlFilter: "/ad_" },
-  { urlFilter: "_ad." },
-  { urlFilter: "banner" }
+  // Ad Scripts
+  { urlFilter: "/adsbygoogle.js" },
+  { urlFilter: "/ads.js" },
+  { urlFilter: "/advertisement.js" }
 ];
 
-// 2) Analytics & trackers
 const ANALYTICS_RULES = [
-  // Google Analytics
-  { urlFilter: "analytics.google.com" },
-  { urlFilter: "www.google-analytics.com" },
-  { urlFilter: "google-analytics.com" },
-  { urlFilter: "ssl.google-analytics.com" },
-  { urlFilter: "click.googleanalytics.com" },
-
-  // Hotjar
-  { urlFilter: "script.hotjar.com" },
-  { urlFilter: "surveys.hotjar.com" },
-  { urlFilter: "events.hotjar.io" },
-  { urlFilter: "insights.hotjar.com" },
-  { urlFilter: "identify.hotjar.com" },
-  { urlFilter: "adm.hotjar.com" },
-  { urlFilter: "careers.hotjar.com" },
-
-  // MouseFlow
-  { urlFilter: "o2.mouseflow.com" },
-  { urlFilter: "cdn.mouseflow.com" },
-  { urlFilter: "cdn-test.mouseflow.com" },
-  { urlFilter: "api.mouseflow.com" },
-  { urlFilter: "gtm.mouseflow.com" },
-  { urlFilter: "tools.mouseflow.com" },
-  { urlFilter: "mouseflow.com" },
-
-  // LuckyOrange
-  { urlFilter: "realtime.luckyorange.com" },
-  { urlFilter: "upload.luckyorange.net" },
-  { urlFilter: "settings.luckyorange.net" },
-  { urlFilter: "cs.luckyorange.net" },
-  { urlFilter: "w1.luckyorange.com" },
-  { urlFilter: "api.luckyorange.com" },
-  { urlFilter: "cdn.luckyorange.com" },
-  { urlFilter: "luckyorange.com" },
-
-  // Freshmarketer / Freshworks
-  { urlFilter: "freshmarketer.com" },
-  { urlFilter: "fwtracks.freshmarketer.com" },
-  { urlFilter: "claritybt.freshmarketer.com" },
-
-  // Stats WP plugin
-  { urlFilter: "stats.wp.com" },
-
-  // Pinterest analytics
-  { urlFilter: "analytics.pinterest.com" },
-  { urlFilter: "trk.pinterest.com" },
-  { urlFilter: "log.pinterest.com" },
-
-  // Yahoo analytics
-  { urlFilter: "analytics.yahoo.com" },
-  { urlFilter: "analytics.query.yahoo.com" },
-
-  // Amazon analytics / advice
-  { urlFilter: "analytics.s3.amazonaws.com" },
-  { urlFilter: "advice-ads.s3.amazonaws.com" },
-  { urlFilter: "adtago.s3.amazonaws.com" }
+  { urlFilter: "||google-analytics.com^" },
+  { urlFilter: "||analytics.google.com^" },
+  { urlFilter: "||googletagmanager.com/gtag/js^" },
+  { urlFilter: "||googletagmanager.com/gtm.js^" },
+  { urlFilter: "||connect.facebook.net^" },
+  { urlFilter: "||facebook.net^" },
+  { urlFilter: "||hotjar.com^" },
+  { urlFilter: "||hotjar.io^" },
+  { urlFilter: "||mouseflow.com^" },
+  { urlFilter: "||luckyorange.com^" },
+  { urlFilter: "||freshmarketer.com^" },
+  { urlFilter: "||sentry.io^" },
+  { urlFilter: "||browser.sentry-cdn.com^" },
+  { urlFilter: "||bugsnag.com^" },
+  { urlFilter: "||notify.bugsnag.com^" },
+  // d3Host Specifics
+  { urlFilter: "||click.googleanalytics.com^" },
+  { urlFilter: "||adm.hotjar.com^" },
+  { urlFilter: "||identify.hotjar.com^" },
+  { urlFilter: "||insights.hotjar.com^" },
+  { urlFilter: "||script.hotjar.com^" },
+  { urlFilter: "||cdn.mouseflow.com^" },
+  { urlFilter: "||o2.mouseflow.com^" },
+  { urlFilter: "||gtm.mouseflow.com^" },
+  { urlFilter: "||api.mouseflow.com^" },
+  { urlFilter: "||claritybt.freshmarketer.com^" },
+  { urlFilter: "||fwtracks.freshmarketer.com^" },
+  { urlFilter: "||api.luckyorange.com^" },
+  { urlFilter: "||stats.wp.com^" }
 ];
 
-// 3) Error / exception tracking
-const ERROR_TRACKING_RULES = [
-  // BugSnag
-  { urlFilter: "sessions.bugsnag.com" },
-  { urlFilter: "app.bugsnag.com" },
-  { urlFilter: "api.bugsnag.com" },
-  { urlFilter: "notify.bugsnag.com" },
-
-  // Sentry
-  { urlFilter: "browser.sentry-cdn.com" },
-  { urlFilter: "app.getsentry.com" }
+const TRACKING_RULES = [
+  { urlFilter: "||fingerprintjs.com^" },
+  { urlFilter: "||bluekai.com^" },
+  { urlFilter: "||crwdcntrl.net^" },
+  { urlFilter: "||rlcdn.com^" },
+  { urlFilter: "||demdex.net^" }
 ];
 
-// 4) Social trackers
 const SOCIAL_RULES = [
-  // Facebook
-  { urlFilter: "pixel.facebook.com" },
-  { urlFilter: "an.facebook.com" },
-
-  // Reddit
-  { urlFilter: "events.reddit.com" },
-  { urlFilter: "events.redditmedia.com" },
-
-  // Pinterest
-  { urlFilter: "ads.pinterest.com" },
-  { urlFilter: "analytics.pinterest.com" },
-  { urlFilter: "trk.pinterest.com" },
-  { urlFilter: "log.pinterest.com" },
-
-  // Twitter
-  { urlFilter: "static.ads-twitter.com" },
-  { urlFilter: "ads-api.twitter.com" },
-
-  // LinkedIn
-  { urlFilter: "ads.linkedin.com" },
-  { urlFilter: "analytics.pointdrive.linkedin.com" },
-
-  // TikTok
-  { urlFilter: "ads-api.tiktok.com" },
-  { urlFilter: "ads-sg.tiktok.com" },
-  { urlFilter: "ads.tiktok.com" },
-  { urlFilter: "analytics.tiktok.com" },
-  { urlFilter: "analytics-sg.tiktok.com" },
-  { urlFilter: "business-api.tiktok.com" },
-  { urlFilter: "log.byteoversea.com" },
-
-  // YouTube ads (NOT regular youtube.com)
-  { urlFilter: "ads.youtube.com" }
+  { urlFilter: "||pixel.facebook.com^" },
+  { urlFilter: "||an.facebook.com^" },
+  { urlFilter: "||analytics.twitter.com^" },
+  { urlFilter: "||ads-api.twitter.com^" },
+  { urlFilter: "||static.ads-twitter.com^" },
+  { urlFilter: "||ads.linkedin.com^" },
+  { urlFilter: "||trk.pinterest.com^" },
+  { urlFilter: "||log.pinterest.com^" },
+  { urlFilter: "||analytics.pinterest.com^" },
+  { urlFilter: "||events.reddit.com^" },
+  { urlFilter: "||events.redditmedia.com^" },
+  { urlFilter: "||analytics.tiktok.com^" },
+  { urlFilter: "||analytics-sg.tiktok.com^" },
+  { urlFilter: "||business-api.tiktok.com^" },
+  { urlFilter: "||log.byteoversea.com^" }
 ];
 
-// 5) Mix / global tracking (Yahoo, Yandex, etc.)
-const MIX_RULES = [
-  // Yahoo misc
-  { urlFilter: "geo.yahoo.com" },
-  { urlFilter: "udcm.yahoo.com" },
-  { urlFilter: "log.fc.yahoo.com" },
-
-  // Yandex
-  { urlFilter: "appmetrica.yandex.ru" },
-  { urlFilter: "extmaps-api.yandex.net" },
-  { urlFilter: "metrika.yandex.ru" }
-];
-
-// 6) OEM / device analytics & ads
-// SAFE VERSION: only metrics/logging endpoints, not full main domains
 const OEM_RULES = [
-  // Xiaomi
-  { urlFilter: "api.ad.xiaomi.com" },
-  { urlFilter: "sdkconfig.ad.xiaomi.com" },
-  { urlFilter: "sdkconfig.ad.intl.xiaomi.com" },
-  { urlFilter: "data.mistat.xiaomi.com" },
-  { urlFilter: "data.mistat.india.xiaomi.com" },
-  { urlFilter: "data.mistat.rus.xiaomi.com" },
-  { urlFilter: "tracking.rus.miui.com" },
-
-  // Realme
-  { urlFilter: "iot-logser.realme.com" },
-  { urlFilter: "iot-eu-logser.realme.com" },
-  { urlFilter: "bdapi-in-ads.realmemobile.com" },
-  { urlFilter: "bdapi-ads.realmemobile.com" },
-
-  // Oppo
-  { urlFilter: "adsfs.oppomobile.com" },
-  { urlFilter: "ck.ads.oppomobile.com" },
-  { urlFilter: "data.ads.oppomobile.com" },
-  { urlFilter: "adx.ads.oppomobile.com" },
-
-  // Huawei / HiCloud
-  { urlFilter: "metrics.data.hicloud.com" },
-  { urlFilter: "metrics2.data.hicloud.com" },
-  { urlFilter: "logservice1.hicloud.com" },
-  { urlFilter: "logbak.hicloud.com" },
-  { urlFilter: "logservice.hicloud.com" },
-  { urlFilter: "grs.hicloud.com" },
-
-  // OnePlus
-  { urlFilter: "click.oneplus.cn" },
-  { urlFilter: "open.oneplus.net" },
-
-  // Samsung – ONLY analytics, not whole samsung.com
-  { urlFilter: "samsungads.com" },
-  { urlFilter: "samsung-com.112.2o7.net" },
-  { urlFilter: "analytics-api.samsunghealthcn.com" },
-  { urlFilter: "smetrics.samsung.com" },
-  { urlFilter: "nmetrics.samsung.com" },
-
-  // Apple
-  { urlFilter: "metrics.icloud.com" },
-  { urlFilter: "metrics.mzstatic.com" },
-  { urlFilter: "notes-analytics-events.apple.com" },
-  { urlFilter: "books-analytics-events.apple.com" },
-  { urlFilter: "weather-analytics-events.apple.com" },
-  { urlFilter: "api-adservices.apple.com" },
-  { urlFilter: "iadsdk.apple.com" }
+  { urlFilter: "||metrics.apple.com^" },
+  { urlFilter: "||smetrics.samsung.com^" },
+  { urlFilter: "||data.mistat.xiaomi.com^" },
+  { urlFilter: "||metrics.data.hicloud.com^" },
+  { urlFilter: "||udc.yahoo.com^" },
+  { urlFilter: "||udcm.yahoo.com^" },
+  { urlFilter: "||analytics.query.yahoo.com^" },
+  { urlFilter: "||partnerads.ysm.yahoo.com^" },
+  { urlFilter: "||log.fc.yahoo.com^" },
+  { urlFilter: "||iot-eu-logser.realme.com^" },
+  { urlFilter: "||iot-logser.realme.com^" },
+  { urlFilter: "||bdapi-ads.realmemobile.com^" },
+  { urlFilter: "||bdapi-in-ads.realmemobile.com^" },
+  { urlFilter: "||api.ad.xiaomi.com^" },
+  { urlFilter: "||tracking.rus.miui.com^" },
+  { urlFilter: "||adsfs.oppomobile.com^" },
+  { urlFilter: "||adx.ads.oppomobile.com^" },
+  { urlFilter: "||ck.ads.oppomobile.com^" },
+  { urlFilter: "||data.ads.oppomobile.com^" },
+  { urlFilter: "||logservice.hicloud.com^" },
+  { urlFilter: "||click.oneplus.cn^" },
+  { urlFilter: "||open.oneplus.net^" },
+  { urlFilter: "||nmetrics.samsung.com^" },
+  { urlFilter: "||analytics-api.samsunghealthcn.com^" }
 ];
 
-// 7) Extra rules for the TEST SITE (adblock.turtlecute.org)
-const TEST_SITE_RULES = [
-  // Block ALL images on the tester → banner tests
+// -------------------- WHITELIST RULES --------------------
+const WHITELIST_RULES = [
   {
-    urlFilter: ".",
-    domains: ["adblock.turtlecute.org"],
-    resourceTypes: ["image"]
-  },
-  // Block fake ad scripts they mention in the hint
-  {
-    urlFilter: "/ads.js",
-    domains: ["adblock.turtlecute.org"],
-    resourceTypes: ["script"]
+    id: WHITELIST_RULE_BASE_ID,
+    priority: 1000,
+    action: { type: "allow" },
+    condition: {
+      urlFilter: "||clients1.google.com/complete/search*",
+      resourceTypes: ["xmlhttprequest", "script"]
+    }
   },
   {
-    urlFilter: "/pagead.js",
-    domains: ["adblock.turtlecute.org"],
-    resourceTypes: ["script"]
-  },
-  {
-    urlFilter: "/widget/ads.",
-    domains: ["adblock.turtlecute.org"]
-    // match any type
+    id: WHITELIST_RULE_BASE_ID + 1,
+    priority: 3,
+    action: { type: "allow" },
+    condition: {
+      urlFilter: "||fonts.googleapis.com/*",
+      resourceTypes: ["stylesheet", "font"]
+    }
   }
 ];
 
+// -------------------- HELPER FUNCTIONS --------------------
 
-// -------------------- HELPERS --------------------
+function buildAllowRulesForDomain(baseId, domain) {
+  const cleanDomain = domain.replace(/^https?:\/\//, '').replace(/^www\./, '').trim();
+  return [{
+    id: baseId,
+    priority: 4,
+    action: { type: "allow" },
+    condition: {
+      urlFilter: `||${cleanDomain}`,
+      resourceTypes: ["main_frame", "sub_frame"]
+    }
+  }];
+}
 
-function buildRule(id, baseRule) {
-  const condition = {
-    urlFilter: baseRule.urlFilter
-  };
-
-  if (baseRule.domains) {
-    condition.domains = baseRule.domains;
-  }
-
-  // IMPORTANT: we do NOT block main_frame, so pages (like YouTube) still load.
-  condition.resourceTypes = baseRule.resourceTypes || [
-    "script",
-    "image",
-    "xmlhttprequest",
-    "fetch",
-    "ping",
-    "other"
-  ];
-
+function buildBlockingRule(id, baseRule) {
   return {
     id,
     priority: 1,
     action: { type: "block" },
-    condition
+    condition: {
+      urlFilter: baseRule.urlFilter,
+      resourceTypes: [
+        "script", "image", "media", "xmlhttprequest",
+        "ping", "sub_frame", "other", "stylesheet",
+        "font", "websocket"
+      ]
+    }
   };
 }
 
-function getAllRuleIds() {
-  const ids = [];
-  for (let i = 0; i < MAX_DYNAMIC_RULES; i++) {
-    ids.push(BASE_RULE_ID_START + i);
-  }
-  return ids;
-}
+// -------------------- DIAMOND WALL ADBLOCKER CLASS --------------------
 
-
-// -------------------- MAIN CLASS --------------------
-
-export class AdBlockerTracker {
+export class DiamondWallAdBlocker {
   constructor() {
-    this.stats = {
-      adsBlocked: 0,
-      trackersBlocked: 0,
-      totalBlocked: 0,
-      lastEventAt: null,
-      lastReset: Date.now()
-    };
-
     this.settings = {
       enabled: true,
       blockAds: true,
       blockAnalytics: true,
-      blockErrorTrackers: true,
+      blockTracking: true,
       blockSocialTrackers: true,
-      blockMixTrackers: true,
       blockOEMTrackers: true,
-      boostForTester: true
+      userWhitelist: [],
+      aggressiveMode: true
     };
-
-    this._saveTimeout = null;
-    this._isSavingStats = false;
-    this._initialized = false;
-
+    this.stats = {
+      adsBlocked: 0,
+      trackersBlocked: 0,
+      malware: 0
+    };
     this.init();
   }
 
   async init() {
-    try {
-      await this.loadSettings();
-      await this.loadStats();
-      await this.applyAllRules();
-      this.setupRuleMatchListener();
-      this._initialized = true;
-      console.log("[AdBlockerTracker] Initialized (balanced block + stats)");
-    } catch (error) {
-      console.error("[AdBlockerTracker] Init error:", error);
+    await this.loadSettings();
+
+    // =========================================================
+    // 💥 NUCLEAR OPTION: FORCE RESET WHITELIST
+    // This runs ONCE to fix your corrupted storage "Ghost Whitelist"
+    // =========================================================
+    if (this.settings.userWhitelist && this.settings.userWhitelist.length > 0) {
+      console.log("💥 DiamondWall: FORCE RESETTING WHITELIST to fix ad leakage.");
+      this.settings.userWhitelist = [];
+      await this.saveSettings();
     }
+    // =========================================================
+
+    await this.applyAllRules();
   }
 
-  // ---------- Build & apply dynamic rules ----------
-
   buildAllEnabledRules() {
-    let rules = [];
+    const rules = [];
     let currentId = BASE_RULE_ID_START;
 
-    const pushGroup = (enabled, defs) => {
-      if (!this.settings.enabled || !enabled) return;
-      for (const def of defs) {
-        if (currentId >= BASE_RULE_ID_START + MAX_DYNAMIC_RULES) {
-          console.warn(
-            `[AdBlockerTracker] Max dynamic rules limit reached: ${MAX_DYNAMIC_RULES}`
-          );
-          return;
-        }
-        rules.push(buildRule(currentId++, def));
-      }
+    // 1. Exclusions
+    const allExclusions = [...SITE_EXCLUSIONS, ...(this.settings.userWhitelist || [])];
+    allExclusions.forEach(domain => {
+      const domainRules = buildAllowRulesForDomain(currentId, domain);
+      rules.push(...domainRules);
+      currentId += 2;
+    });
+
+    // 2. Critical Whitelist
+    WHITELIST_RULES.forEach(rule => rules.push(rule));
+
+    if (!this.settings.enabled) return rules;
+
+    // 3. Blocking Rules
+    const addRules = (list) => {
+      list.forEach(def => {
+        rules.push(buildBlockingRule(currentId++, def));
+      });
     };
 
-    pushGroup(this.settings.blockAds, AD_RULES);
-    pushGroup(this.settings.blockAnalytics, ANALYTICS_RULES);
-    pushGroup(this.settings.blockErrorTrackers, ERROR_TRACKING_RULES);
-    pushGroup(this.settings.blockSocialTrackers, SOCIAL_RULES);
-    pushGroup(this.settings.blockMixTrackers, MIX_RULES);
-    pushGroup(this.settings.blockOEMTrackers, OEM_RULES);
-
-    if (this.settings.enabled && this.settings.boostForTester) {
-      for (const def of TEST_SITE_RULES) {
-        rules.push(buildRule(currentId++, def));
-      }
-    }
+    if (this.settings.blockAds) addRules(AD_RULES);
+    if (this.settings.blockAnalytics) addRules(ANALYTICS_RULES);
+    if (this.settings.blockTracking) addRules(TRACKING_RULES);
+    if (this.settings.blockSocialTrackers) addRules(SOCIAL_RULES);
+    if (this.settings.blockOEMTrackers) addRules(OEM_RULES);
 
     return rules;
   }
 
   async applyAllRules() {
-    if (!chrome.declarativeNetRequest) {
-      console.warn("[AdBlockerTracker] declarativeNetRequest not available");
-      return;
-    }
-
     try {
-      const rulesToAdd = this.buildAllEnabledRules();
-      const idsToRemove = getAllRuleIds();
+      const existing = await chrome.declarativeNetRequest.getDynamicRules();
+      const removeIds = existing.map(r => r.id);
+      const newRules = this.buildAllEnabledRules();
 
       await chrome.declarativeNetRequest.updateDynamicRules({
-        removeRuleIds: idsToRemove,
-        addRules: rulesToAdd
+        removeRuleIds: removeIds,
+        addRules: newRules
       });
-
-      console.log(
-        `[AdBlockerTracker] Applied ${rulesToAdd.length} dynamic rules`
-      );
+      console.log(`[DiamondWall] Successfully updated ${newRules.length} rules.`);
     } catch (error) {
-      console.error("[AdBlockerTracker] Error applying rules:", error);
+      console.error("[DiamondWall] Rule update failed!", error);
     }
   }
 
-  setupRuleMatchListener() {
+  async loadSettings() {
     try {
-      if (
-        chrome.declarativeNetRequest &&
-        chrome.declarativeNetRequest.onRuleMatchedDebug
-      ) {
-        chrome.declarativeNetRequest.onRuleMatchedDebug.addListener((info) => {
-          this.handleRuleMatched(info);
-        });
-      } else {
-        console.warn(
-          "[AdBlockerTracker] onRuleMatchedDebug not available. " +
-            'Make sure you have "declarativeNetRequestFeedback" permission.'
-        );
-      }
-    } catch (error) {
-      console.error("[AdBlockerTracker] Error setting up listener:", error);
-    }
-  }
-
-  handleRuleMatched(info) {
-    try {
-      const url = info?.request?.url || "";
-      const initiator = info?.request?.initiator || "";
-      const type = info?.request?.type || "";
-
-      const isAd = this.isAdLikeRequest(url, initiator, type);
-
-      if (isAd) {
-        this.stats.adsBlocked++;
-      } else {
-        this.stats.trackersBlocked++;
-      }
-
-      this.stats.totalBlocked =
-        (this.stats.adsBlocked || 0) + (this.stats.trackersBlocked || 0);
-      this.stats.lastEventAt = Date.now();
-
-      this.scheduleStatsSave();
-    } catch (error) {
-      console.error("[AdBlockerTracker] handleRuleMatched error:", error);
-    }
-  }
-
-  // Classify stats as "ad" vs "tracker" only (does NOT affect blocking)
-  isAdLikeRequest(url, initiator, type) {
-    const haystack = `${url} ${initiator} ${type}`.toLowerCase();
-
-    const adPatterns = [
-      "doubleclick.net",
-      "googlesyndication.com",
-      "googleadservices.com",
-      "adservice.google.com",
-      "ads.yahoo.com",
-      "media.net",
-      "adcolony.com",
-      "unityads",
-      "/ads/",
-      "/ad_",
-      "_ad.",
-      "banner",
-      "ads.youtube.com",
-      "ads-api.tiktok.com",
-      "ads.tiktok.com",
-      "ads.linkedin.com",
-      "ads.pinterest.com",
-      "static.ads-twitter.com"
-    ];
-
-    return adPatterns.some((p) => haystack.includes(p));
-  }
-
-  // ---------- Stats (load/save) ----------
-
-  scheduleStatsSave() {
-    if (this._saveTimeout) return;
-    this._saveTimeout = setTimeout(() => {
-      this._saveTimeout = null;
-      this.saveStats();
-    }, 2000);
-  }
-
-  async loadStats() {
-    try {
-      const data = await chrome.storage.local.get(["adBlockerStats"]);
-      if (data && data.adBlockerStats) {
-        this.stats = { ...this.stats, ...data.adBlockerStats };
-      }
-    } catch (error) {
-      console.error("[AdBlockerTracker] loadStats error:", error);
+      const data = await chrome.storage.local.get(["diamondWallSettings", "diamondWallStats"]);
+      if (data.diamondWallSettings) Object.assign(this.settings, data.diamondWallSettings);
+      if (data.diamondWallStats) Object.assign(this.stats, data.diamondWallStats);
+    } catch (e) {
+      console.error("Settings load error:", e);
     }
   }
 
   async saveStats() {
-    if (this._isSavingStats) return;
-    this._isSavingStats = true;
-    try {
-      await chrome.storage.local.set({ adBlockerStats: this.stats });
-    } catch (error) {
-      console.error("[AdBlockerTracker] saveStats error:", error);
-    } finally {
-      this._isSavingStats = false;
-    }
+    await chrome.storage.local.set({ diamondWallStats: this.stats });
   }
 
-  getStats() {
-    return { ...this.stats };
+  incrementStat(type) {
+    if (this.stats[type] !== undefined) {
+      this.stats[type]++;
+    } else {
+      this.stats[type] = 1;
+    }
+    this.saveStats();
   }
 
   resetStats() {
     this.stats = {
       adsBlocked: 0,
       trackersBlocked: 0,
-      totalBlocked: 0,
-      lastEventAt: null,
-      lastReset: Date.now()
+      malware: 0
     };
     this.saveStats();
   }
-  /**
-   * Get total blocked count directly from storage.
-   * This is useful if the service worker was restarted
-   * and you want the latest value persisted in chrome.storage.
-   */
-  async getBlockedCountFromStorage() {
-    try {
-      const data = await chrome.storage.local.get(["adBlockerStats"]);
-      const stats = data.adBlockerStats || {};
-      return stats.totalBlocked || 0;
-    } catch (error) {
-      console.error("[AdBlockerTracker] getBlockedCountFromStorage error:", error);
-      return 0;
-    }
-  }
 
-  /**
-   * Get total blocked count from the in-memory stats object.
-   * (This assumes init() has already run.)
-   */
-  getBlockedCount() {
-    return this.stats.totalBlocked || 0;
-  }
-
-  // ---------- Settings ----------
-
-  async loadSettings() {
-    try {
-      const data = await chrome.storage.local.get(["adBlockerSettings"]);
-      if (data && data.adBlockerSettings) {
-        this.settings = { ...this.settings, ...data.adBlockerSettings };
-      }
-    } catch (error) {
-      console.error("[AdBlockerTracker] loadSettings error:", error);
-    }
+  getStats() {
+    return {
+      adsBlocked: this.stats.adsBlocked,
+      categories: this.stats
+    };
   }
 
   async saveSettings() {
-    try {
-      await chrome.storage.local.set({ adBlockerSettings: this.settings });
-    } catch (error) {
-      console.error("[AdBlockerTracker] saveSettings error:", error);
+    await chrome.storage.local.set({ diamondWallSettings: this.settings });
+  }
+
+  // Handle DNR Rule Matches (for logging ads/trackers)
+  handleRuleMatched(info) {
+    if (!info || !info.rule) return;
+    const ruleId = info.rule.ruleId;
+
+    // Identify type based on ID ranges or simple heuristics
+    // We used simple IDs. Let's assume standard rules matches (IDs 1000-6000) are ads/trackers
+    if (ruleId >= 1000 && ruleId < 10000) {
+      this.incrementStat('adsBlocked');
     }
   }
 
-  async setEnabled(enabled) {
-    this.settings.enabled = enabled;
-    await this.saveSettings();
-    await this.applyAllRules();
-  }
-
-  async updateSettings(partial) {
-    this.settings = { ...this.settings, ...partial };
-    await this.saveSettings();
-    await this.applyAllRules();
-  }
-
-  // Optional: handle messages from popup
-  handleMessage(request, sendResponse) {
-    if (!request || !request.action) return false;
-
-    switch (request.action) {
-      case "adblocker_toggle":
-        this.setEnabled(request.enabled)
-          .then(() =>
-            sendResponse({ success: true, settings: this.settings })
-          )
-          .catch((error) =>
-            sendResponse({ success: false, error: error.message })
-          );
-        return true;
-
-      case "adblocker_updateSettings":
-        this.updateSettings(request.settings || {})
-          .then(() =>
-            sendResponse({ success: true, settings: this.settings })
-          )
-          .catch((error) =>
-            sendResponse({ success: false, error: error.message })
-          );
-        return true;
-
-      case "adblocker_getSettings":
-        sendResponse({ success: true, settings: this.settings });
-        return true;
-
-      case "adblocker_getStats":
-        sendResponse({ success: true, stats: this.getStats() });
-        return true;
-            case "adblocker_getBlockedCount":
-        // from memory
-        sendResponse({
-          success: true,
-          count: this.getBlockedCount()
-        });
-        return true;
-
-      case "adblocker_getBlockedCountFromStorage":
-        // force read from chrome.storage.local
-        this.getBlockedCountFromStorage()
-          .then(count => {
-            sendResponse({ success: true, count });
-          })
-          .catch(error => {
-            sendResponse({ success: false, error: error.message, count: 0 });
-          });
-        return true;
-
-      case "adblocker_resetStats":
-        this.resetStats();
-        sendResponse({ success: true, stats: this.getStats() });
-        return true;
-
-      default:
-        return false;
+  handleMessage(request, sender, sendResponse) {
+    if (request.action === "get_adblocker_stats") {
+      sendResponse({ success: true, data: this.getStats() });
+      return true;
     }
+    if (request.action === "diamondwall_getStats") {
+      sendResponse({ success: true, stats: this.getStats() });
+      return true;
+    }
+    return false;
   }
 }

@@ -1,181 +1,177 @@
-# 🛡️ Site Guard AI (Bulwark)
-> **Advanced Hybrid Phishing & Privacy Protection System**  
-> *Version 3.5 | Status: Production Ready*
+# 🦅 Site Guard: AI Cyber Defense Ecosystem
+
+> **Next-Gen Web Protection System** combining a lightweight Chrome Extension (**Bulwark**) with a powerful Local AI Backend.
+
+**Version**: 3.6 (Latest Build)  
+**Status**: ✅ Fully Integrated & Production Ready  
+**Last Updated**: January 2026
 
 ---
 
-## 📑 Table of Contents
-1.  [🚀 Quick Start Guide](#-quick-start-guide)
-2.  [🏗️ System Architecture & Connection](#-system-architecture--connection)
-3.  [🔄 Detailed Workflow](#-detailed-workflow)
-4.  [🧠 Capabilities & Functions](#-capabilities--functions)
-    *   [Phishing Detection (AI-Powered)](#1-phishing-detection-ai-powered)
-    *   [DiamondWall Ad Blocker](#2-diamondwall-ad-blocker)
-    *   [Privacy Lens](#3-privacy-lens)
-5.  [💾 Data Storage & Schema](#-data-storage--schema)
-6.  [🛠️ Developer Manual](#-developer-manual)
+## ⚡ Recent Updates (v3.6)
+*   **Aggressive Phishing Engine**: Now enforces a strict "Zero Tolerance" policy. Any site with a Risk Score > 50% is blocked instantly, regardless of other factors.
+*   **Deep Blacklist Integration**: Added `phishing-blacklist.js` and `malware_hashes.py` for immediate blocking of known threats, bypassing AI analysis to save milliseconds.
+*   **Surgical Ad-Blocking**: Refactored `declarativeNetRequest` rules to surgically remove ads from complex platforms (YouTube, Facebook) without breaking site functionality.
+*   **Real-time Dashboard**: Completely redesigned dashboard with live "Protection Status", "Phishing History" logging, and visual analytics.
+*   **Smart Whitelisting**: Added safety overrides for verified developer environments (localhost, claude.ai) to prevent false positives.
+*   **Privacy DNA**: Upgraded NLP model to scan privacy policies for tailored "Dark Pattern" detection.
 
 ---
 
-## 🚀 Quick Start Guide
+## 🚀 Installation & Setup
 
-### Prerequisites
-*   **OS**: Windows 10/11
-*   **Browser**: Google Chrome / Brave / Edge
-*   **Runtime**: Python 3.10+ (Ensure Python is added to PATH)
+### 1. Start the Brain (Python Backend)
+The extension relies on a local AI server to analyze privacy risks and detect phishing in real-time.
 
-### Installation & Running
-1.  **Install Dependencies** (First time only):
-    Open a terminal in this folder and run:
+1.  **Install Dependencies**:
     ```bash
     pip install -r requirements.txt
     ```
+2.  **Run the Server**:
+    Double-click **`Run_SiteGuard.bat`** in the root folder.
+    *(Or navigate to `ai_cyber_ext_pro` and run `python manage.py runserver`)*
 
-2.  **Start the System**:
-    Double-click the **`Run_SiteGuard.bat`** file in the root directory.
-    *   ✅ **Activates** Python environment.
-    *   ✅ **Starts** local AI Server on `http://127.0.0.1:8000`.
-    *   ✅ **Opens** Chrome to the extensions page.
-
-3.  **Load the Extension**:
-    *   In Chrome, go to `chrome://extensions/`.
-    *   Enable **Developer Mode** (top right).
-    *   Click **Load Unpacked**.
-    *   Select the `BULWARK` folder inside this project.
-
-> **IMPORTANT**: Keep the black console window open! This is the AI Brain. If you close it, phishing detection will stop working (but Ad Blocking will still work).
+### 2. Equip the Shield (Chrome Extension)
+1.  Open Chrome/Edge and navigate to `chrome://extensions`.
+2.  Enable **Developer Mode** (Top Right).
+3.  Click **Load Unpacked**.
+4.  Select the **`BULWARK`** folder inside the project directory.
 
 ---
 
-## 🏗️ System Architecture & Connection
+## 🏗️ System Architecture
 
-This project uses a **Hybrid Client-Server Architecture**:
+Site Guard uses a **Split-Brain Architecture** to balance performance and intelligence.
 
-1.  **Frontend (Chrome Extension - `BULWARK/`)**:
-    *   Interacts with the user.
-    *   Captures URLs and page content.
-    *   Blocks ads locally using static rules.
-    *   **Communicates** with the backend via HTTP REST API.
-
-2.  **Backend (Local AI Server - `ai_cyber_ext_pro/`)**:
-    *   Powered by **Django** + **Scikit-Learn** + **Transformers**.
-    *   Hosts the Machine Learning models.
-    *   Performs heavy Privacy Policy analysis using NLP.
-
-### 🔗 Connection Details
-The Extension talks to the Backend via standard HTTP requests:
-
-| Feature | Endpoint | Method | Payload | Function |
-| :--- | :--- | :--- | :--- | :--- |
-| **Phishing** | `http://127.0.0.1:8000/api/predict-risk/` | `GET` | `?url=...` | Returns Risk Score (0-100) & Action |
-| **Privacy** | `http://127.0.0.1:8000/api/analyze-privacy/` | `POST` | `{"text": "..."}` | Returns Summary & Risk Keywords |
-
----
-
-## 🔄 Detailed Workflow
-
-### 1. Phishing Detection Flow
-1.  **User Navigates**: User visits `http://example.com`.
-2.  **Whitelist Check**: Extension (`background.js`) checks `SITE_EXCLUSIONS`.
-    *   *If Safe (e.g., Google, OpenAI)*: **ALLOW** immediately.
-3.  **AI Analysis**: Extension sends URL to API (`/api/predict-risk/`).
-4.  **Backend Logic**:
-    *   Extracts features (URL length, domain entropy, suspicious keywords).
-    *   Runs Random Forest Model.
-    *   Returns `Action: Block` if Score > 70%.
-5.  **Enforcement**: Extension sees `Block` action -> Redirects tab to `blocked_phishing.html`.
-6.  **Logging**: Event is logged to `phishingHistory` in storage.
-
-### 2. Ad Blocking Flow
-1.  **Request Initiation**: Browser prepares to load resources (images, scripts).
-2.  **DNR Engine**: `chrome.declarativeNetRequest` intercepts request.
-3.  **Rule Matching**: Checks against 5000+ static rules (Ads, Trackers, Analytics).
-4.  **Action**:
-    *   **Block**: Request is cancelled.
-    *   **Allow**: Whitelisted sites pass through.
-5.  **Counting**: blocked count increments in local stats.
-
----
-
-## 🧠 Capabilities & Functions
-
-### 1. Phishing Detection (AI-Powered)
-*   **Class**: `BulwarkEngine` (in `background.js`)
-*   **Function**: `checkPhishingRisk(url)`
-*   **Logic**:
-    *   **Score 0-40**: Safe.
-    *   **Score 41-70**: **Suspicious**. Shows warning badge.
-    *   **Score 71-100**: **Phishing**. Full page block.
-*   **Database**: Stores history of blocked sites for the Dashboard.
-
-### 2. DiamondWall Ad Blocker
-*   **Class**: `DiamondWallAdBlocker` (in `adblocker-tracker.js`)
-*   **Features**:
-    *   **Recursive Wildcard Support**: Fixes manifest V3 limitations.
-    *   **Categorized Blocking**: Ads, Analytics, Social, OEM.
-    *   **Smart Whitelisting**: Ensures Google Docs/Drive always work.
-
-### 3. Privacy Lens
-*   **Backend**: `privacy_app/views.py`
-*   **AI Model**: `facebook/bart-large-cnn` (Hugging Face) for summarization.
-*   **Logic**: extracting keywords like "sell data", "third party", "cookies" to calculate a privacy score.
-
----
-
-## 💾 Data Storage & Schema
-
-The extension uses `chrome.storage.local` to persist user data. Here is the data structure:
-
-```json
-{
-  "killSwitch": true,          // Global Enable/Disable
-  "blockedSitesEnabled": true, // Manual Site Blocker Toggle
-  
-  "stats": {                   // Core Statistics
-    "adsBlocked": 1240,
-    "phishingBlocked": 15,     // *NEW*
-    "sitesBlocked": 45,
-    "privacyScans": 8
-  },
-  
-  "phishingHistory": [         // *NEW* List of blocked threats
-    {
-      "url": "http://evil-site.com",
-      "risk": 85,
-      "label": "phishing",
-      "timestamp": 1708923445
-    },
-    ...
-  ],
-  
-  "blockedSites": [            // Manually Blocked Sites
-    { "url": "facebook.com", "enabled": true }
-  ],
-  
-  "userWhitelist": [           // User AdBlock Exceptions
-    "youtube.com",
-    "github.com"
-  ]
-}
+### Data Flow Graph
+```mermaid
+graph TD
+    User[User Visits URL] --> Browser[Chrome Browser]
+    Browser --> Ext[Bulwark Extension]
+    
+    subgraph "Extension Layer (Frontend)"
+        Ext -- "1. Check Cache/Allowlist" --> LocalCheck{Is Known?}
+        LocalCheck -- Yes (Whitelisted) --> Allow[Allow Access]
+        LocalCheck -- Yes (Blacklisted) --> Block[BLOCK PAGE]
+        LocalCheck -- No --> AdEngine[DiamondWall Adblocker]
+    end
+    
+    AdEngine -- "2. Filter Ads/Trackers" --> CleanPage[Cleaned Page]
+    
+    CleanPage -- "3. Async Analysis Request" --> Backend[AI Backend (Python)]
+    
+    subgraph "Intelligence Layer (Backend)"
+        Backend -- "Extract Features" --> Extractor[Lexical Feature Engine]
+        Extractor -- "Vectorize" --> Vectorizer[Tfidf Vectorizer]
+        Vectorizer -- "Features" --> AI[Random Forest Model]
+        AI -- "Predict()" --> Score{Risk Score}
+    end
+    
+    Score -- "> 50% (High Risk)" --> ActionBlock[Return: BLOCK]
+    Score -- "< 50% (Safe)" --> ActionSafe[Return: SAFE]
+    
+    ActionBlock --> Ext
+    ActionSafe --> Ext
+    
+    Ext -- "4. Enforce Action" --> FinalDecision{Decision}
+    FinalDecision -- Block --> Redirect[Redirect to Block.html]
+    FinalDecision -- Safe --> Badge[Update Green Badge]
 ```
 
 ---
 
-## 🛠️ Developer Manual
+## 🧩 Security Modules
 
-### Application Structure
-*   `BULWARK/`: **Frontend**. Chrome Extension source code.
-    *   `background/`: Service workers (Main engine).
-    *   `dashboard/`: User interface Html/JS.
-    *   `experiments/`: CSS/JS injections.
-*   `ai_cyber_ext_pro/`: **Backend**. Django project.
-    *   `privacy_app/`: API endpoints logic.
-    *   `model/`: ML Model artifacts.
+The system is divided into **4 Independent Security Modules**.
 
-### Common Tasks
-*   **Add AI Dependencies**: Update `requirements.txt` and run `pip install -r requirements.txt`.
-*   **Modify Blocking Rules**: Edit `AD_RULES` in `BULWARK/background/adblocker-tracker.js`.
-*   **Debug Background Script**: Open Extension -> Details -> Background Page (Inspect).
+### 1. 🧠 Phishing Blocking Module (AI Core)
+*   **Function**: Detects and blocks fraudulent websites (phishing) in real-time using Machine Learning, even if the site is brand new (Zero-Day).
+*   **Workflow**:
+    1.  User navigates to a URL.
+    2.  **Step A**: Checked against `phishing-blacklist.js`. If match -> **BLOCK**.
+    3.  **Step B**: Sent to Python Backend (`api/predict`).
+    4.  **Step C**: AI Model calculates Risk Score.
+    5.  **Decision**: If Score > 50 -> **BLOCK** (Redirect to `phishing.html`).
+*   **Aggressive Mode**: The AI threshold is set to **50**.
+
+### 2. 🚫 Adblocker Module (DiamondWall)
+*   **Function**: Instantly blocks intrusive ads (banners, popups), tracking scripts, and known malware domains at the network level (~1ms latency).
+*   **Technology**: `chrome.declarativeNetRequest` (DNR).
+*   **Ruleset**: Over 30,000 static rules in `rules/rules.json`.
+*   **Privacy**: Zero user data collection; operates purely on matching network headers.
+
+### 3. 👁️ Privacy Policy Analysis Module (Privacy Lens)
+*   **Function**: Uses Natural Language Processing (NLP) to read long legal privacy policies and summarize them for humans.
+*   **Output**: Privacy Grade (A-F), Key Risks (Data Selling, Tracking).
+*   **Visuals**: Colorful chart in Dashboard showing Data Collection vs. Usage.
+
+### 4. ⛔ Manual Blocking Module (Site Blocker)
+*   **Function**: A user-defined "Focus Mode" that prevents access to specific distracting or unwanted websites (e.g., Social Media).
+*   **Action**: Hard Redirect to `blocked/blocked.html`.
 
 ---
-**© 2025 Site Guard Project**
+
+## 📟 User Interface (Pages)
+
+### 1. Command Center (`popup.html`)
+The main interface accessible from the browser toolbar.
+*   **Protection Status Card**: Shows "Active/Inactive" state.
+*   **Stats Grid**: Live count of "Threats Blocked", "Sites Blocked", and "Scanned Today".
+*   **Global Kill Switch**: (Big Button: `ON`/`OFF`) - "Sleep Mode" for the extension.
+*   **Quick Toggles**: Individually toggle Phishing, Ad Blocker, or Privacy components.
+
+### 2. Analytics Dashboard (`dashboard.html`)
+A full-page immersive visualizations hub.
+*   **Threat Graph**: Visual representation of recent attacks.
+*   **Phishing History**: A detailed table of every malicious site you've encountered, timestamped.
+*   **Recent Activity Log**: Unified stream of ALL extension actions (Phishing, Ads, Privacy).
+*   **System Health**: Status of the connection to the AI Backend.
+
+### 3. Settings Page (`settings.html`)
+The centralized control panel.
+*   **Core Protection**: Master toggles and stats.
+*   **Privacy Analysis**: Toggle automatic scanning and view report history.
+*   **Site Blocker**: Manage (Add/Remove) your personal blocked sites list.
+*   **Data Management**: Options to "Clear Activity Logs" or "Factory Reset" all data.
+
+---
+
+## 💾 Storage & State Management
+
+| Local State (Chrome Extension) | Size | Backend State (Python/Django) | Type |
+| :--- | :--- | :--- | :--- |
+| **`chrome.storage.local`** | ~5MB Limit | **`RAM` (Runtime)** | ~200MB |
+| `blocked_sites`: List of user-blocked domains | JSON Array | `model.pkl`: The trained Brain | Binary Object |
+| `whitelisted_sites`: Trusted domains | JSON Array | `vectorizer.pkl`: Word Processor | Binary Object |
+| `phishing_history`: Logs of blocked attacks | Object List | `PHISHING_BLACKLIST`: Known bad URLs | Python Set |
+| `protection_status`: Master Toggle | Boolean | `MALWARE_HASHES`: File Signatures | Python Set |
+| `stats`: Counters (Ads, Phishing count) | Integer | | |
+
+---
+
+## 🛠️ File Structure
+
+```text
+Site_Guard/
+├── README.md                # This Documentation
+├── Run_SiteGuard.bat        # Quick Start Script
+├── requirements.txt         # Python Dependencies
+├── ai_cyber_ext_pro/        # 🧠 AI Backend (Django)
+│   ├── core/                # Models & Logic
+│   └── manage.py            # Server Manager
+└── BULWARK/                 # 🛡️ Chrome Extension
+    ├── manifest.json        # Config (Permissions)
+    ├── background/          # Service Workers & Logic
+    ├── dashboard/           # Analytics UI
+    ├── popup/               # Quick Menu UI
+    └── rules/               # AdBlock Static Rules
+```
+
+---
+
+## 👨‍💻 Developer Notes
+1.  **Localhost Whitelist**: To prevent infinite loops, the extension is hardcoded to **IGNORE** `127.0.0.1` and `localhost`.
+2.  **CSP Compliance**: Inline scripts are banned. All logic is in external `.js` files.
+
+---
+**© 2026 Site Guard Project** | [SteevCode/sitegard-](https://github.com/SteevCode/sitegard-)

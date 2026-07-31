@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,7 +8,74 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="stylesheet" href="analyzer-popup.css">
+    <style>
+        /* Add specific styles for the new layout inline or move to css file later if needed */
+        .metric-section {
+            margin-bottom: 20px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+        }
+
+        .metric-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .metric-title {
+            font-weight: 600;
+            font-size: 14px;
+            color: #e2e8f0;
+        }
+
+        .metric-score {
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        .progress-container {
+            height: 8px;
+            background-color: #334155;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            transition: width 0.5s ease;
+        }
+
+        .metric-notes {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .data-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            margin: 2px;
+            border-radius: 4px;
+            font-size: 11px;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .tag-sensitive {
+            background-color: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .tag-normal {
+            background-color: rgba(59, 130, 246, 0.2);
+            color: #93c5fd;
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+    </style>
 </head>
+
 <body>
     <div class="bg"></div>
     <div class="overlay">
@@ -15,14 +83,14 @@
             <h1>🛡️ Privacy Analyzer</h1>
             <div class="subtitle">Deep privacy policy analysis</div>
         </header>
-        
+
         <div class="current-site">
             <div class="site-url" id="currentSiteUrl">Loading current site...</div>
             <div class="site-status" id="currentSiteStatus">
                 <span class="status-active">Ready to analyze</span>
             </div>
         </div>
-        
+
         <div class="main-content" id="mainContent">
             <div class="loading" id="loadingState">
                 <div class="loading-spinner">
@@ -30,17 +98,17 @@
                 </div>
                 <div>Analyzing privacy policy...</div>
             </div>
-            
+
             <div class="error-state" id="errorState" style="display: none;">
                 <div class="error-icon">
                     <i class="fas fa-exclamation-triangle"></i>
                 </div>
                 <div id="errorMessage">Unable to analyze this site</div>
-                <button class="btn btn-primary" style="margin-top: 15px;" onclick="retryAnalysis()">
+                <button id="retryBtn" class="btn btn-primary" style="margin-top: 15px;">
                     <i class="fas fa-redo"></i> Try Again
                 </button>
             </div>
-            
+
             <div id="analysisResults" style="display: none;">
                 <!-- Critical Alerts -->
                 <div class="critical-alert" id="criticalAlert" style="display: none;">
@@ -48,83 +116,93 @@
                         <i class="fas fa-exclamation-triangle"></i>
                         <span>CRITICAL PRIVACY RISK</span>
                     </div>
-                    <div class="alert-content" id="criticalAlertText">
-                        This site collects sensitive personal data including biometric information and social security numbers.
-                    </div>
+                    <div class="alert-content" id="criticalAlertText"></div>
                 </div>
-                
+
                 <!-- Overall Score -->
                 <div class="card">
                     <div class="overall-score">
                         <div class="score-value" id="overallScore">--%</div>
-                        <div class="score-label">Overall Privacy Score</div>
+                        <div class="score-label">Overall Privacy Risk</div>
                     </div>
-                    
-                    <div class="charts-container">
-                        <div class="chart-wrapper">
-                            <div class="chart-title">Risk Level</div>
-                            <div class="chart">
-                                <canvas id="riskChart"></canvas>
-                            </div>
+                </div>
+
+                <!-- 1. Read Sensitive Data -->
+                <div class="card" id="readSection">
+                    <div class="metric-section">
+                        <div class="metric-header">
+                            <span class="metric-title"><i class="fas fa-eye"></i> Read Sensitive Data</span>
+                            <span class="metric-score" id="readScore">--%</span>
                         </div>
-                        <div class="chart-wrapper">
-                            <div class="chart-title">Data Practices</div>
-                            <div class="chart">
-                                <canvas id="practicesChart"></canvas>
-                            </div>
+                        <div class="progress-container">
+                            <div class="progress-bar" id="readBar" style="width: 0%; background-color: #ef4444;"></div>
                         </div>
-                    </div>
-                    
-                    <div class="risk-breakdown">
-                        <div class="risk-item">
-                            <span class="risk-name">Data Collection</span>
-                            <span class="risk-value" id="collectionScore">--%</span>
-                        </div>
-                        <div class="risk-item">
-                            <span class="risk-name">Data Usage</span>
-                            <span class="risk-value" id="usageScore">--%</span>
-                        </div>
-                        <div class="risk-item">
-                            <span class="risk-name">Data Sharing</span>
-                            <span class="risk-value" id="sharingScore">--%</span>
-                        </div>
-                        <div class="risk-item">
-                            <span class="risk-name">User Rights</span>
-                            <span class="risk-value" id="rightsScore">--%</span>
-                        </div>
-                        <div class="risk-item">
-                            <span class="risk-name">Security</span>
-                            <span class="risk-value" id="securityScore">--%</span>
+                        <div class="metric-notes" id="readNotes">
+                            <!-- Tags will go here -->
                         </div>
                     </div>
                 </div>
-                
-                <!-- Evidence & Findings -->
+
+                <!-- 2. Share Sensitive Data -->
+                <div class="card" id="shareSection">
+                    <div class="metric-section">
+                        <div class="metric-header">
+                            <span class="metric-title"><i class="fas fa-share-alt"></i> Share Sensitive Data</span>
+                            <span class="metric-score" id="shareScore">--%</span>
+                        </div>
+                        <div class="progress-container">
+                            <div class="progress-bar" id="shareBar" style="width: 0%; background-color: #f59e0b;"></div>
+                        </div>
+                        <div class="metric-notes" id="shareNotes">
+                            <!-- Sharing details go here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Store Sensitive Data -->
+                <div class="card" id="storeSection">
+                    <div class="metric-section">
+                        <div class="metric-header">
+                            <span class="metric-title"><i class="fas fa-database"></i> Store Sensitive Data</span>
+                            <span class="metric-score" id="storeScore">--%</span>
+                        </div>
+                        <div class="progress-container">
+                            <div class="progress-bar" id="storeBar" style="width: 0%; background-color: #3b82f6;"></div>
+                        </div>
+                        <div class="metric-notes" id="storeNotes">
+                            <!-- Storage details go here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Security / Protection -->
                 <div class="card">
-                    <div class="card-header">
-                        <h3><i class="fas fa-search"></i> Key Findings</h3>
-                    </div>
-                    <div class="evidence-section">
-                        <div class="evidence-title">What we found in their policy:</div>
-                        <div id="evidenceList">
-                            <!-- Evidence items will be inserted here -->
+                    <div class="metric-section">
+                        <div class="metric-header">
+                            <span class="metric-title"><i class="fas fa-shield-alt"></i> Data Protection</span>
+                            <span class="metric-score" id="protectionScore">--%</span>
+                        </div>
+                        <div class="metric-notes" id="protectionNotes">
+                            Do they protect user's data?
                         </div>
                     </div>
                 </div>
+
             </div>
         </div>
-        
+
         <div class="actions">
-            <button class="btn btn-secondary" onclick="openDashboard()">
+            <button id="dashboardBtn" class="btn btn-secondary">
                 <i class="fas fa-tachometer-alt"></i> Dashboard
             </button>
-            <button class="btn btn-primary" onclick="openSettings()">
+            <button id="settingsBtn" class="btn btn-primary">
                 <i class="fas fa-cog"></i> Settings
             </button>
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Chart.js removed as we use custom progress bars now -->
     <script src="analyzer-popup.js"></script>
 </body>
+
 </html>

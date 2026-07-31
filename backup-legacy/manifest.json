@@ -25,7 +25,8 @@
     ]
   },
   "background": {
-    "service_worker": "BULWARK/background/wrapper.js"
+    "service_worker": "BULWARK/background/wrapper.js",
+    "type": "module"
   },
   "action": {
     "default_popup": "BULWARK/popup/popup.html",
@@ -47,8 +48,10 @@
       "resources": [
         "BULWARK/content/injected.js",
         "BULWARK/blocked/blocked.html",
-        "BULWARK/blocked/blocked_phishing.html",
-        "BULWARK/blocked/blocked_site.html",
+        "BULWARK/blocked/phishing.html",
+        "BULWARK/blocked/warn.html",
+        "BULWARK/blocked/block1.html",
+        "BULWARK/blocked/block1.js",
         "BULWARK/dashboard/dashboard.html",
         "BULWARK/settings/settings.html",
         "BULWARK/popup/popup.html",

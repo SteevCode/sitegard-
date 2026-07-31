@@ -14,11 +14,20 @@ import joblib
 from .utils import check_with_virustotal
 
 # Load ML model & vectorizer
-# Load ML model & vectorizer
+import warnings
+warnings.filterwarnings("ignore", category=UserWarning) # Suppress sklearn version warnings
 model = joblib.load(settings.MODEL_PATH)
 vectorizer = joblib.load(settings.VECTORIZER_PATH)
 
 from .blacklist import PHISHING_BLACKLIST
+from .malware_hashes import MALWARE_HASHES
+import json
+import base64
+import requests
+
+def is_hash_malicious(file_hash):
+    """Check if a file hash is in the known malware database."""
+    return file_hash in MALWARE_HASHES
 
 @api_view(["GET"])
 def predict_risk(request):
@@ -40,13 +49,23 @@ def predict_risk(request):
     if not url:
         return Response({"error": "No URL provided"}, status=400)
 
+    # 0. Whitelist (Manual)
+    if "claude.ai" in url:
+        return Response({
+            "url": url,
+            "risk": "Safe (Whitelisted)",
+            "risk_score": 0,
+            "action": "allow"
+        })
+
     # 1. Blocklist Check (Fastest)
     if url in PHISHING_BLACKLIST or url.rstrip('/') in PHISHING_BLACKLIST:
         print(f"URL found in blacklist: {url}")
         return Response({
             "url": url,
             "risk": "Phishing / Unsafe (Blacklisted)",
-            "risk_score": 100
+            "risk_score": 100,
+            "action": "block"
         })
 
     # ML Prediction
@@ -69,26 +88,26 @@ def predict_risk(request):
 
         # 1. Feature Analysis (Simple Heuristics for "Explainability")
         if len(url) > 75:
-            final_score += 10
+            final_score += 15
             reasons.append("URL is suspiciously long")
         if re.search(r'\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}', url):
-            final_score += 20
+            final_score += 25
             reasons.append("Uses raw IP address")
         if "@" in url:
-            final_score += 30
+            final_score += 35
             reasons.append("Contains '@' symbol (obfuscation)")
         if "secure" in url or "login" in url or "verify" in url:
             if final_score > 30: # Only flag if already suspicious
-                final_score += 10
+                final_score += 15
                 reasons.append("Uses sensitive keywords")
 
         final_score = min(final_score, 100) # Cap at 100
 
         # 2. 3-Tier Classification
-        if final_score >= 71:
+        if final_score >= 60:
             ml_result = "Phishing / Unsafe"
             action = "block"
-        elif final_score >= 41:
+        elif final_score >= 35:
             ml_result = "Suspicious"
             action = "warn"
             if not reasons: reasons.append("Statistical anomaly detected")

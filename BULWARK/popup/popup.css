@@ -34,79 +34,128 @@ h1{
 .on{background:#10b981;color:white}
 .off{background:#ef4444;color:white}
 
-/* TIME LIMIT */
-.time{
-  text-align:center;
-  background:rgba(59,130,246,.15);
-  padding:16px;
-  border-radius:12px;
-  margin-bottom:20px;
-  border:1px solid rgba(59,130,246,.4);
+/* STAT CARD GRID */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 20px;
 }
-.num{font-size:2.6rem;font-weight:800;color:#60a5fa}
-.no{color:#94a3b8;font-size:1rem}
 
-/* FEATURES LIST */
-.list{font-size:0.94rem;margin-bottom:20px}
-.item{
-  display:flex;
-  justify-content:space-between;
-  padding:10px 12px;
-  background:rgba(255,255,255,.06);
-  border-radius:10px;
-  margin-bottom:8px;
+.stat-card {
+  background: rgba(255, 255, 255, 0.08); /* slightly lighter than bg */
+  border-radius: 12px;
+  padding: 10px;
+  text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
-.active{color:#10b981;font-weight:600}
-.inactive{color:#ef4444;font-weight:600}
 
-.list .item {
+.icon-box {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 8px auto;
+  font-size: 14px;
+}
+
+.icon-box.blue { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+.icon-box.red { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+.icon-box.purple { background: rgba(168, 85, 247, 0.2); color: #c084fc; }
+
+.stat-value {
+  display: block;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: white;
+  line-height: 1.2;
+}
+
+.stat-label {
+  display: block;
+  font-size: 0.7rem;
+  color: #94a3b8;
+  margin-top: 4px;
+}
+
+/* COMPACT TOGGLES */
+.toggles-compact {
+  background: rgba(15, 23, 42, 0.6);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.toggle-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 0;
-  font-size: 16px;
+  padding: 8px 0;
+  font-size: 0.9rem;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
 }
 
+.toggle-row:last-child {
+  border-bottom: none;
+}
+
+/* MINI TOGGLE */
+.toggle.mini {
+  width: 40px;
+  height: 22px;
+}
+
+.toggle.mini .slider:before {
+  height: 18px;
+  width: 18px;
+  left: 2px;
+  bottom: 2px;
+}
+
+.toggle.mini input:checked + .slider:before {
+  transform: translateX(18px);
+}
+
+/* SLIDER BASE */
 .toggle {
   position: relative;
   display: inline-block;
-  width: 52px;
-  height: 28px;
-  cursor: pointer;
+  width: 46px;
+  height: 24px;
 }
 
-.toggle input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
+.toggle input { opacity: 0; width: 0; height: 0; }
 
 .slider {
   position: absolute;
+  cursor: pointer;
   top: 0; left: 0; right: 0; bottom: 0;
-  background-color: #ccc;
-  border-radius: 34px;
+  background-color: #334155;
   transition: .3s;
+  border-radius: 34px;
 }
 
 .slider:before {
-  content: "";
   position: absolute;
-  height: 24px;
-  width: 24px;
-  left: 2px;
-  bottom: 2px;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
   background-color: white;
-  border-radius: 50%;
   transition: .3s;
+  border-radius: 50%;
 }
 
 input:checked + .slider {
-  background-color: #4CAF50;
+  background-color: #10b981;
 }
 
 input:checked + .slider:before {
-  transform: translateX(24px);
+  transform: translateX(22px);
 }
 
 /* BOTTOM BUTTONS */

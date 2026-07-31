@@ -2,6 +2,8 @@
 export class PrivacyAnalyzer {
   constructor() {
     this.dailyAnalyzed = 0;
+    this.totalScans = 0;
+    this.enabled = true;
     this.lastResetDate = new Date().toDateString();
     this.storedSites = [];
     this.init();
@@ -16,12 +18,16 @@ export class PrivacyAnalyzer {
     try {
       const data = await this.getStorageData();
       this.dailyAnalyzed = data.dailyAnalyzed || 0;
+      this.totalScans = data.totalScans || 0;
       this.storedSites = data.storedSites || [];
       this.lastResetDate = data.lastResetDate || new Date().toDateString();
+      this.enabled = data.enabled !== false;
     } catch (error) {
       console.error('Error loading stored data:', error);
       this.dailyAnalyzed = 0;
+      this.totalScans = 0;
       this.storedSites = [];
+      this.enabled = true;
     }
   }
 
@@ -29,12 +35,22 @@ export class PrivacyAnalyzer {
     try {
       await this.setStorageData({
         dailyAnalyzed: this.dailyAnalyzed,
+        totalScans: this.totalScans,
         storedSites: this.storedSites,
-        lastResetDate: this.lastResetDate
+        lastResetDate: this.lastResetDate,
+        enabled: this.enabled
       });
     } catch (error) {
       console.error('Error saving data:', error);
     }
+  }
+
+  async reset() {
+    this.dailyAnalyzed = 0;
+    this.totalScans = 0;
+    this.storedSites = [];
+    await this.saveStoredData();
+    console.log('Privacy Analyzer data reset');
   }
 
   checkDailyReset() {
@@ -49,7 +65,7 @@ export class PrivacyAnalyzer {
   async analyzePrivacyPolicy(url, domain, sendResponse) {
     try {
       console.log(`🔍 Analyzing privacy policy for: ${domain} at ${url}`);
-      
+
       if (!url || !this.isValidUrl(url)) {
         throw new Error("Invalid privacy policy URL");
       }
@@ -57,15 +73,18 @@ export class PrivacyAnalyzer {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 15000);
 
-      // Fetch privacy policy
-      const response = await fetch(url, { 
+      if (!this.enabled) {
+        throw new Error("Privacy analysis is disabled");
+      }
+
+      const response = await fetch(url, {
         signal: controller.signal,
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
           'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8'
         }
       });
-      
+
       clearTimeout(timeoutId);
 
       if (!response.ok) {
@@ -79,9 +98,8 @@ export class PrivacyAnalyzer {
         throw new Error("Not enough text content found for analysis");
       }
 
-      // Perform analysis
       const analysisResult = await this.enhancedAnalyzeText(text, domain);
-      
+
       if (analysisResult.success) {
         sendResponse({
           success: true,
@@ -93,13 +111,9 @@ export class PrivacyAnalyzer {
 
     } catch (error) {
       console.error('Privacy analysis error:', error);
-      
       let errorMessage = error.message;
-      if (error.name === 'AbortError') {
-        errorMessage = "Request timed out. The privacy policy page might be slow or unavailable.";
-      } else if (error.message.includes('Failed to fetch')) {
-        errorMessage = "Network error. Check your internet connection and try again.";
-      }
+      if (error.name === 'AbortError') errorMessage = "Request timed out.";
+      else if (error.message.includes('Failed to fetch')) errorMessage = "Network error.";
 
       sendResponse({
         success: false,
@@ -110,15 +124,13 @@ export class PrivacyAnalyzer {
 
   async enhancedAnalyzeText(text, domain) {
     try {
-      // Increment daily counter
       this.dailyAnalyzed++;
+      this.totalScans++;
       await this.saveStoredData();
 
-      // Simplified analysis (you can enhance this with NLP)
-      const analysis = this.performBasicAnalysis(text);
+      const analysis = this.performAnalysis(text);
       const overallScore = this.calculateOverallScore(analysis);
-      
-      // Store results
+
       await this.storeSiteAnalysisSafely(domain, analysis, overallScore);
 
       return {
@@ -139,142 +151,163 @@ export class PrivacyAnalyzer {
     }
   }
 
-  performBasicAnalysis(text) {
+  performAnalysis(text) {
     const lowerText = text.toLowerCase();
-    
+
+    // 1. READ SENSITIVE DATA (Collection)
+    const readAnalysis = this.analyzeCollection(lowerText);
+
+    // 2. SHARE SENSITIVE DATA
+    const shareAnalysis = this.analyzeSharing(lowerText, readAnalysis.allFoundItems);
+
+    // 3. STORE SENSITIVE DATA
+    const storeAnalysis = this.analyzeStorage(lowerText, readAnalysis.allFoundItems);
+
+    // 4. PROTECTION
+    const protectionAnalysis = this.analyzeProtection(lowerText);
+
     return {
-      dataCollection: { 
-        score: this.calculateDataCollectionScore(lowerText),
-        evidence: this.extractDataCollectionEvidence(lowerText)
-      },
-      dataUsage: { 
-        score: this.calculateDataUsageScore(lowerText),
-        evidence: this.extractDataUsageEvidence(lowerText)
-      },
-      dataSharing: { 
-        score: this.calculateDataSharingScore(lowerText),
-        evidence: this.extractDataSharingEvidence(lowerText)
-      },
-      userRights: { 
-        score: this.calculateUserRightsScore(lowerText),
-        evidence: this.extractUserRightsEvidence(lowerText)
-      },
-      security: { 
-        score: this.calculateSecurityScore(lowerText),
-        evidence: this.extractSecurityEvidence(lowerText)
-      },
-      redFlags: this.extractRedFlags(lowerText)
+      read: readAnalysis,
+      share: shareAnalysis,
+      store: storeAnalysis,
+      protection: protectionAnalysis,
+      // Helper for UI to show all found data types nicely
+      dataSummary: {
+        highlySensitive: readAnalysis.highlySensitiveFound,
+        lessSensitive: readAnalysis.lessSensitiveFound
+      }
     };
   }
 
-  calculateDataCollectionScore(text) {
-    const collectionTerms = ['collect', 'gather', 'store', 'personal information', 'user data'];
-    return this.calculateTermScore(text, collectionTerms, 70);
+  analyzeCollection(text) {
+    const highlySensitive = [
+      { id: 'passwords', label: 'Passwords', terms: ['password', 'login details', 'account credentials'] },
+      { id: 'location', label: 'Location', terms: ['gps', 'precise location', 'geolocation', 'coordinates', 'location data'] },
+      { id: 'storage', label: 'Storage/Files', terms: ['storage access', 'photos', 'media', 'files', 'sd card'] },
+      { id: 'images', label: 'Images/Videos', terms: ['camera', 'photos', 'videos', 'facial recognition'] },
+      { id: 'financial', label: 'Financial Info', terms: ['credit card', 'bank account', 'payment'] },
+      { id: 'biometric', label: 'Biometrics', terms: ['fingerprint', 'face id', 'biometric'] },
+      { id: 'government', label: 'Gov ID', terms: ['social security', 'ssn', 'passport', 'driver\'s license'] }
+    ];
+
+    const lessSensitive = [
+      { id: 'name', label: 'Name', terms: ['full name', 'first name', 'your name'] },
+      { id: 'email', label: 'Email/Gmail', terms: ['email address', 'gmail', 'contact info'] },
+      { id: 'cookies', label: 'Cookies', terms: ['cookies', 'web beacons', 'pixels'] },
+      { id: 'device', label: 'Device Info', terms: ['ip address', 'device id', 'browser'] },
+      { id: 'usage', label: 'Usage Data', terms: ['app usage', 'interaction', 'clicks'] }
+    ];
+
+    const highlyFound = this.findMatches(text, highlySensitive);
+    const lessFound = this.findMatches(text, lessSensitive);
+
+    // Calculate score based on SENSITIVITY
+    // More highly sensitive data = Higher Score (Worse Privacy)
+    // 1 Highly Sensitive item = +15%, 1 Less Sensitive = +5%
+    let score = (highlyFound.length * 15) + (lessFound.length * 5);
+    score = Math.min(100, score); // Cap at 100%
+
+    return {
+      score: score,
+      highlySensitiveFound: highlyFound,
+      lessSensitiveFound: lessFound,
+      allFoundItems: [...highlyFound, ...lessFound],
+      evidence: this.findEvidenceContext(text, ['collect', 'gather', 'information we collect'])
+    };
   }
 
-  calculateDataUsageScore(text) {
-    const usageTerms = ['use your data', 'analyze', 'improve service', 'personalize'];
-    return this.calculateTermScore(text, usageTerms, 60);
+  analyzeSharing(text, collectedItems) {
+    const sharingTerms = ['share', 'third party', 'parties', 'partners', 'advertisers', 'marketing', 'sell'];
+    const sharingMatches = this.findContextMatches(text, sharingTerms);
+
+    // Base sharing score from keyword frequency
+    let score = Math.min(100, sharingMatches.length * 10);
+
+    // Adjust based on collected data sensitivity
+    // If they collect sensitive data AND have many sharing keywords, risk is higher
+    if (collectedItems.length > 0 && score > 0) {
+      score += (collectedItems.length * 5);
+    }
+
+    return {
+      score: Math.min(100, score),
+      evidence: sharingMatches.slice(0, 3)
+    };
   }
 
-  calculateDataSharingScore(text) {
-    const sharingTerms = ['share with', 'third party', 'partners', 'sell your data'];
-    return this.calculateTermScore(text, sharingTerms, 80);
+  analyzeStorage(text, collectedItems) {
+    const storageTerms = ['store', 'retain', 'keep', 'database', 'servers', 'retention'];
+    const storageMatches = this.findContextMatches(text, storageTerms);
+
+    let score = Math.min(100, storageMatches.length * 8);
+
+    if (collectedItems.length > 0) {
+      score += (collectedItems.length * 2);
+    }
+
+    return {
+      score: Math.min(100, score),
+      evidence: storageMatches.slice(0, 3)
+    };
   }
 
-  calculateUserRightsScore(text) {
-    const rightsTerms = ['delete your data', 'access your data', 'opt out', 'privacy rights'];
-    return this.calculateTermScore(text, rightsTerms, 30); // Lower score is better for rights
+  analyzeProtection(text) {
+    const protectionTerms = ['encrypt', 'security', 'ssl', 'protect', 'secure', 'guard', 'safety'];
+    const matches = this.findContextMatches(text, protectionTerms);
+
+    let score = Math.min(100, matches.length * 15);
+
+    return {
+      score: score,
+      evidence: matches.slice(0, 3)
+    };
   }
 
-  calculateSecurityScore(text) {
-    const securityTerms = ['encryption', 'secure storage', 'protect your data', 'security measures'];
-    return this.calculateTermScore(text, securityTerms, 30); // Lower score is better for security
-  }
-
-  calculateTermScore(text, terms, baseScore) {
-    let score = 0;
-    terms.forEach(term => {
-      if (text.includes(term)) {
-        score += baseScore / terms.length;
+  findMatches(text, categories) {
+    const found = [];
+    categories.forEach(cat => {
+      // Check if any terms for this category are in the text
+      if (cat.terms.some(term => text.includes(term))) {
+        found.push(cat.label);
       }
     });
-    return Math.min(score, 100);
+    return found;
   }
 
-  extractDataCollectionEvidence(text) {
-    return this.extractEvidence(text, ['collect', 'gather', 'store']);
-  }
+  findContextMatches(text, terms) {
+    const matches = [];
+    // Simple sentence extraction
+    const sentences = text.match(/[^.!?]+[.!?]+/g) || [];
 
-  extractDataUsageEvidence(text) {
-    return this.extractEvidence(text, ['use', 'analyze', 'personalize']);
-  }
-
-  extractDataSharingEvidence(text) {
-    return this.extractEvidence(text, ['share', 'third party', 'partner']);
-  }
-
-  extractUserRightsEvidence(text) {
-    return this.extractEvidence(text, ['delete', 'access', 'opt out']);
-  }
-
-  extractSecurityEvidence(text) {
-    return this.extractEvidence(text, ['encryption', 'secure', 'protect']);
-  }
-
-  extractEvidence(text, terms) {
-    const evidence = [];
-    terms.forEach(term => {
-      if (text.includes(term)) {
-        evidence.push(`Found term: ${term}`);
+    sentences.forEach(sentence => {
+      const lowerSentence = sentence.toLowerCase().trim();
+      if (terms.some(term => lowerSentence.includes(term)) && lowerSentence.length > 20 && lowerSentence.length < 300) {
+        matches.push(sentence.trim());
       }
     });
-    return evidence.slice(0, 3);
+
+    // Return unique matches
+    return [...new Set(matches)].slice(0, 10);
   }
 
-  extractRedFlags(text) {
-    const redFlags = [];
-    const criticalTerms = ['biometric data', 'social security', 'ssn', 'passport number'];
-    
-    criticalTerms.forEach(term => {
-      if (text.includes(term)) {
-        redFlags.push(term);
-      }
-    });
-    
-    return redFlags;
+  findEvidenceContext(text, terms) {
+    return this.findContextMatches(text, terms).slice(0, 3);
   }
 
   calculateOverallScore(analysis) {
-    // Weighted scoring (higher score = worse privacy)
-    const weights = {
-      dataCollection: 0.25,
-      dataSharing: 0.30,
-      dataUsage: 0.20,
-      userRights: 0.15,
-      security: 0.10
-    };
+    // 0 = Best Privacy, 100 = Worst Privacy (Risk Score)
 
-    let weightedScore = 0;
-    
-    // Negative factors (higher score = worse privacy)
-    weightedScore += analysis.dataCollection.score * weights.dataCollection;
-    weightedScore += analysis.dataSharing.score * weights.dataSharing;
-    weightedScore += analysis.dataUsage.score * weights.dataUsage;
-    
-    // Positive factors (higher score = better privacy)
-    weightedScore -= analysis.userRights.score * weights.userRights;
-    weightedScore -= analysis.security.score * weights.security;
+    let risk = 0;
 
-    // Red flags significantly increase risk
-    if (analysis.redFlags.length > 0) {
-      weightedScore += analysis.redFlags.length * 10;
-    }
+    risk += analysis.read.score * 0.4;  // 40% weight
+    risk += analysis.share.score * 0.4; // 40% weight
+    risk += analysis.store.score * 0.2; // 20% weight
 
-    // Convert to privacy score (0-100, where 100 is best privacy)
-    const normalizedScore = Math.max(0, Math.min(100, 100 - weightedScore));
-    
-    return Math.round(normalizedScore);
+    // Mitigate risk with protection
+    const protectionFactor = analysis.protection.score / 100; // 0 to 1
+    risk = risk * (1 - (protectionFactor * 0.3));
+
+    return Math.round(Math.max(0, Math.min(100, risk)));
   }
 
   isValidUrl(url) {
@@ -296,6 +329,7 @@ export class PrivacyAnalyzer {
       .replace(/\s+/g, " ")
       .trim();
 
+    // Basic entity decoding
     text = text
       .replace(/&nbsp;/g, " ")
       .replace(/&amp;/g, "&")
@@ -318,18 +352,11 @@ export class PrivacyAnalyzer {
     };
 
     await this.loadStoredData();
-    
-    // Remove existing entry if present
+    // Remove existing entry
     this.storedSites = this.storedSites.filter(site => site.domain !== domain);
-    
-    // Add new entry at beginning
+    // Add new
     this.storedSites.unshift(siteData);
-    
-    // Keep only latest sites
-    if (this.storedSites.length > 5) {
-      this.storedSites = this.storedSites.slice(0, 5);
-    }
-
+    if (this.storedSites.length > 5) this.storedSites = this.storedSites.slice(0, 5);
     await this.saveStoredData();
   }
 
@@ -339,8 +366,10 @@ export class PrivacyAnalyzer {
         const data = result.privacyAnalyzerData || {};
         resolve({
           dailyAnalyzed: data.dailyAnalyzed || 0,
+          totalScans: data.totalScans || 0,
           storedSites: data.storedSites || [],
-          lastResetDate: data.lastResetDate || new Date().toDateString()
+          lastResetDate: data.lastResetDate || new Date().toDateString(),
+          enabled: data.enabled !== false
         });
       });
     });
@@ -348,27 +377,25 @@ export class PrivacyAnalyzer {
 
   setStorageData(data) {
     return new Promise((resolve) => {
-      chrome.storage.local.set({ 
-        privacyAnalyzerData: {
-          dailyAnalyzed: data.dailyAnalyzed,
-          storedSites: data.storedSites,
-          lastResetDate: data.lastResetDate
-        }
+      chrome.storage.local.set({
+        privacyAnalyzerData: data
       }, resolve);
     });
   }
 
   getPrivacyStats(sendResponse) {
-    const overallScore = this.storedSites.length > 0 
+    const overallScore = this.storedSites.length > 0
       ? Math.round(this.storedSites.reduce((sum, site) => sum + site.overallScore, 0) / this.storedSites.length)
       : 0;
-    
+
     sendResponse({
       success: true,
       data: {
         dailyAnalyzed: this.dailyAnalyzed || 0,
+        totalScans: this.totalScans || 0,
         storedSites: this.storedSites || [],
-        overallPrivacyScore: overallScore
+        overallPrivacyScore: overallScore,
+        enabled: this.enabled
       }
     });
   }
@@ -378,6 +405,11 @@ export class PrivacyAnalyzer {
       switch (request.action) {
         case "privacy_getStats":
           this.getPrivacyStats(sendResponse);
+          break;
+        case "privacy_toggle":
+          this.enabled = request.enabled;
+          this.saveStoredData();
+          sendResponse({ success: true, enabled: this.enabled });
           break;
         default:
           sendResponse({ success: false, error: "Unknown privacy action" });

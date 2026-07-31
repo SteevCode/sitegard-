@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,12 +9,13 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <link rel="stylesheet" href="dashboard.css">
 </head>
+
 <body>
   <div class="bg"></div>
   <div class="overlay">
     <header>
       <h1>Bulwark Dashboard</h1>
-      <div class="settings-btn" onclick="chrome.tabs.create({url:'settings1.html'})">
+      <div class="settings-btn" id="openSettingsHeader">
         <i class="fas fa-cog fa-lg"></i>
       </div>
     </header>
@@ -21,59 +23,44 @@
       <!-- 1. Protection -->
       <div class="card">
         <div class="card-header">
-          <h2><a href="#"><i class="fas fa-shield-virus"></i> Protection</a></h2>
+          <h2><a href="#"><i class="fas fa-shield-virus"></i> Protection Status</a></h2>
         </div>
-        <div class="switch-row">
-          <span style="font-weight:600">Master Protection</span>
-          <label class="switch"><input type="checkbox" id="masterSwitch" checked><span class="slider"></span></label>
-        </div>
-        <div class="stat">
-          <div>Ads Blocked</div>
-          <div class="stat-num" id="adsBlocked">0</div>
-        </div>
-        <div class="stat">
-          <div>Trackers Blocked</div>
-          <div class="stat-num" id="trackersBlocked">0</div>
-        </div>
-        <div class="stat">
-          <div>Phishing Blocked</div>
-          <div class="stat-num" id="phishing">0</div>
+        <div style="padding: 20px; text-align: center;">
+          <div style="font-size: 3rem; font-weight: 800; color: #10b981; text-shadow: 0 0 10px rgba(16, 185, 129, 0.3);"
+            id="malwareCount">0</div>
+          <div style="color: var(--muted); font-size: 0.9rem; margin-top: 5px;">Phishing Threats Neutralized</div>
+          <div
+            style="margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: center; align-items: center; gap: 8px;">
+            <span id="aiStatusDot"
+              style="width: 8px; height: 8px; border-radius: 50%; background: var(--muted); transition: all 0.3s ease;"></span>
+            <span id="aiStatusText" style="font-size: 0.85rem; color: var(--muted); font-weight: 500;">Checking
+              AI...</span>
+          </div>
         </div>
       </div>
-      <!-- 2. Time Limits -->
+
+      <!-- Phishing History (New) -->
       <div class="card">
         <div class="card-header">
-          <h2><a href="#"><i class="fas fa-clock"></i> Time Limits</a></h2>
+          <h2><a href="#" style="color: #e74c3c;"><i class="fas fa-exclamation-triangle"></i> Phishing Blocked</a></h2>
         </div>
-        <div class="time-big" id="timeUsed">
-          <span class="no-limit">Loading...</span>
+        <div class="log" id="phishingLog">
+          <div style="text-align:center;color:var(--muted);padding:10px">No threats detected yet</div>
         </div>
-        <div id="siteTimeInfo" style="margin: 10px 0; font-size: 0.9rem; color: var(--muted);"></div>
-        <button class="btn" onclick="chrome.tabs.create({url:'settings1.html#time'})">Manage Restrictions</button>
       </div>
-      <!-- 3. Privacy Score -->
-      <div class="card">
-        <div class="card-header">
-          <h2><a href="#"><i class="fas fa-user-secret"></i> Privacy Score</a></h2>
-        </div>
-        <div class="list" id="privacyScoresList">
-          <!-- Dynamic privacy scores will be inserted here -->
-        </div>
-        <div style="margin-top:16px;color:var(--muted)">Analyzed today: <strong style="color:white" id="dailyAnalyzed">0</strong></div>
-        <button class="btn" onclick="chrome.tabs.create({url:'analyzerpopup.html'})" style="margin-top: 12px; background: var(--purple);">
-          <i class="fas fa-search"></i> Scan Current Site
-        </button>
-      </div>
-      <!-- 4. Recent Activity -->
+
+      <!-- 2. Recent Activity -->
       <div class="card">
         <div class="card-header">
           <h2><a href="#"><i class="fas fa-history"></i> Recent Activity</a></h2>
+          <!-- Dustbin removed as requested -->
         </div>
         <div class="log" id="activityLog">
           <!-- Dynamic activity log will be inserted here -->
         </div>
       </div>
-      <!-- 5. Site Blocker – SIMPLIFIED LIST ONLY -->
+
+      <!-- 3. Site Blocker -->
       <div class="card">
         <div class="card-header">
           <h2><a href="#"><i class="fas fa-ban"></i> Site Blocker</a></h2>
@@ -85,8 +72,30 @@
           Total blocked: <strong id="blockedCount">0</strong> sites
         </div>
       </div>
+
+      <!-- 4. Privacy Score -->
+      <div class="card" style="grid-column: span 2;">
+        <div class="card-header">
+          <h2><a href="#"><i class="fas fa-user-secret"></i> Privacy Analysis Results</a></h2>
+        </div>
+
+        <div class="privacy-layout" style="display: block;">
+
+          <!-- List of Recent Sites -->
+          <div class="privacy-list-container">
+            <h4 style="margin-top: 0; color: var(--muted); margin-bottom: 10px;">Recently Analyzed Sites</h4>
+            <div class="list" id="privacyScoresList" style="max-height: 200px; overflow-y: auto;">
+              <!-- Dynamic scores -->
+            </div>
+            <div style="margin-top:10px;color:var(--muted);text-align:center;font-size:0.8em">
+              Analyzed today: <strong style="color:white" id="dailyAnalyzed">0</strong>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
   <script src="dashboard.js"></script>
 </body>
+
 </html>

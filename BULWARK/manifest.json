@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Bulwark: Privacy & Protection",
   "version": "3.1",
-  "description": "Ad blocking, privacy analysis, time management, and site blocking",
+  "description": "Ad blocking, privacy analysis, and site blocking",
   "icons": {
     "16": "icons/icon-16.png",
     "48": "icons/icon-48.png",
@@ -43,18 +43,8 @@
       "matches": [
         "<all_urls>"
       ],
-      "exclude_matches": [
-        "*://*.youtube.com/*",
-        "*://*.google.com/*",
-        "*://*.bing.com/*",
-        "*://*.yahoo.com/*",
-        "*://*.duckduckgo.com/*"
-      ],
       "js": [
         "content/content-script.js"
-      ],
-      "css": [
-        "content/cosmetic.css"
       ],
       "run_at": "document_idle"
     }
@@ -68,11 +58,13 @@
         "settings/settings.html",
         "settings/settings.js",
         "settings/settings.css",
-        "analyzer/analyzer-popup.html",
-        "analyzer/analyzer-popup.js",
-        "analyzer/analyzer-popup.css",
+        "analyzer-popup/analyzer-popup.html",
+        "analyzer-popup/analyzer-popup.js",
+        "analyzer-popup/analyzer-popup.css",
         "blocked/blocked.html",
         "blocked/blocked.css",
+        "blocked/phishing.html",
+        "blocked/warn.html",
         "lib/*",
         "icons/*"
       ],
